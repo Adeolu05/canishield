@@ -116,3 +116,26 @@ test("renderEmbedHtml: names from the database are escaped", () => {
 function text(html: string) {
   return html.replace(/<style>[\s\S]*?<\/style>/, "").replace(/<[^>]+>/g, "");
 }
+
+test("withdrawalSummary: Gemini-style Ironwood withdrawal is shielded, dated by the Ironwood test", async () => {
+  const { withdrawalSummary } = await import("./embed");
+  type T = Parameters<typeof withdrawalSummary>[0][number];
+  type R = Parameters<typeof withdrawalSummary>[1][number];
+  const t = (o: Partial<T>) => ({ id: "t", serviceId: "s", network: "mainnet", status: "received", addressType: "full_ua", receivedPool: "ironwood", receivedAt: new Date("2026-11-25T10:00:00Z"), updatedAt: NOW, createdAt: NOW, ...o }) as T;
+  const r = (o: Partial<R>) => ({ id: "r", serviceId: "s", network: "mainnet", tier: "community", status: "unreviewed", outcome: "address_rejected", addressType: "ironwood_ua", observedAt: null, createdAt: new Date("2026-11-12T10:00:00Z"), updatedAt: NOW, sourceReadAt: null, ...o }) as R;
+
+  assert.deepEqual(withdrawalSummary([t({}), t({ receivedPool: "transparent", addressType: "transparent", receivedAt: new Date("2026-11-26T00:00:00Z") })], []), {
+    readiness: "ironwood",
+    label: "Verified Ironwood",
+    meaning: "A payment was verified on-chain landing in the Ironwood pool.",
+    shielded: true,
+    date: "2026-11-25",
+  });
+  const trust = withdrawalSummary([t({ addressType: "transparent", receivedPool: "transparent", receivedAt: new Date("2026-10-02T00:00:00Z") })], [r({}), r({ addressType: "full_ua" })]);
+  assert.equal(trust.readiness, "transparent_only");
+  assert.equal(trust.shielded, false);
+  assert.equal(trust.date, "2026-11-12", "the newest deciding evidence");
+  assert.deepEqual(withdrawalSummary([], [r({})]), { readiness: "rejected", label: "Rejected", meaning: "Unified addresses were rejected; no withdrawal verified yet.", shielded: false, date: "2026-11-12" });
+  const none = withdrawalSummary([], [r({ tier: "listing", status: "accepted" })]);
+  assert.deepEqual([none.readiness, none.shielded, none.date], ["untested", null, null], "listings never count");
+});
