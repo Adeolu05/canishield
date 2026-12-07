@@ -129,6 +129,16 @@ export async function getTest(network: NetworkId, id: string) {
   return row ?? null;
 }
 
+/** On-chain tests and visible reports for one service: the evidence behind its withdrawal readiness. */
+export async function withdrawalEvidence(network: NetworkId, serviceId: string) {
+  const db = getDb();
+  const [verified, visible] = await Promise.all([
+    verifiedTests(db, network, serviceId),
+    visibleReports(db, network, serviceId),
+  ]);
+  return { verified, visible };
+}
+
 /** Cheap existence checks, run in segment layouts before the page streams, so unknown ids get a real 404. */
 /** A mainnet service that takes deposits (exchanges and swaps), for the embed and its JSON. */
 export async function depositService(slug: string) {

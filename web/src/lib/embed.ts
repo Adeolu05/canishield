@@ -3,7 +3,8 @@
 // the two always agree with each other and with the service page.
 // Pure, so it can be unit tested. Only fields that are already public on the
 // service page go in.
-import type { DepositAddressType, DepositResult, OutcomeResult } from "@zecproof/db";
+import type { DepositAddressType, DepositResult, OutcomeResult, Report, Test } from "@zecproof/db";
+import { READINESS, readinessOf, reportDate, testDate, type Readiness } from "./evidence";
 import { DEPOSIT_RESULT_LABEL, DEPOSIT_TO, roundedDuration, roundedMinutes } from "./deposit-core";
 import { OUTCOME_RESULT_LABEL } from "./outcome";
 import { recordFor, weekLabel, type OutcomeRow } from "./outcome-record";
@@ -32,12 +33,58 @@ export function latestDeposit<T extends DepositInput>(deposits: readonly T[]): T
     .reduce<T | undefined>((best, d) => (!best || d.blockTime!.getTime() > best.blockTime!.getTime() ? d : best), undefined);
 }
 
+const SHIELDED_UA = new Set(["ironwood_ua", "full_ua"]);
+
+/** Withdrawal readiness in plain words, for sites that show their own card. */
+export type WithdrawalSummary = {
+  readiness: Readiness;
+  /** "Verified Ironwood", "Transparent only", "Untested", ... */
+  label: string;
+  /** One sentence on what the label means. */
+  meaning: string;
+  /** Can you withdraw straight to a shielded wallet? null while untested. */
+  shielded: boolean | null;
+  /** The day the deciding evidence is from, YYYY-MM-DD (UTC); null while untested. */
+  date: string | null;
+};
+
+const ymd = (d: Date) => d.toISOString().slice(0, 10);
+const newestDate = (ds: Date[]) => (ds.length ? new Date(Math.max(...ds.map((d) => d.getTime()))) : null);
+
+/**
+ * The same readiness bucket the board shows, from on-chain tests and community
+ * reports only (unverified listings never count), with the date of the
+ * evidence that decided it.
+ */
+export function withdrawalSummary(verified: readonly Test[], visible: readonly Report[]): WithdrawalSummary {
+  const readiness = readinessOf([...verified], [...visible]);
+  const shieldedPools = new Set(["ironwood", "sapling", "orchard"]);
+  let date: Date | null = null;
+  if (readiness === "ironwood") date = newestDate(verified.filter((t) => t.receivedPool === "ironwood").map(testDate));
+  else if (readiness === "shielded_other") date = newestDate(verified.filter((t) => shieldedPools.has(t.receivedPool ?? "")).map(testDate));
+  else if (readiness === "transparent_only" || readiness === "rejected") {
+    const rejections = visible.filter(
+      (r) => r.tier === "community" && r.outcome === "address_rejected" && r.addressType && SHIELDED_UA.has(r.addressType),
+    );
+    date = newestDate([...rejections.map(reportDate), ...(readiness === "transparent_only" ? verified.map(testDate) : [])]);
+  }
+  return {
+    readiness,
+    label: READINESS[readiness].label,
+    meaning: READINESS[readiness].meaning,
+    shielded: readiness === "ironwood" || readiness === "shielded_other" ? true : readiness === "untested" ? null : false,
+    date: date ? ymd(date) : null,
+  };
+}
+
 export type EmbedSummary = {
   service: { slug: string; name: string };
   /** Live ZEC deposit/withdrawal status from the exchange's own API (lib/live.ts); null when not read live. */
   live?: LiveJson | null;
   /** The service page, where the full record and the sources are. */
   url: string;
+  /** Can you withdraw shielded ZEC from here? Added to canishield-service/1 in Dec 2026; optional for older readers. */
+  withdrawal?: WithdrawalSummary;
   /** Where to report an outcome, when reports are open. */
   reportUrl: string | null;
   deposit: {
