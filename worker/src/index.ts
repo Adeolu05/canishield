@@ -1,4 +1,5 @@
-// CanIShield scanner worker. One process serves one network (testnet by default).
+// CanIShield scanner worker. One process serves one or more networks (testnet by
+// default), each in its own loop over a shared database connection.
 //
 // Each cycle:
 //   expire never-assigned tests → assign addresses to pending tests →
@@ -7,7 +8,7 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import { and, asc, eq, gt, inArray, isNotNull, isNull, lt, sql } from "drizzle-orm";
 import { createDb, keyPool, tests, workerHeartbeats, type Db } from "@zecproof/db";
-import { ConfigError, ENDPOINT_TIMEOUT_MS, POLL_INTERVAL_MS, loadConfig, requireTestMnemonic, type WorkerConfig } from "./config";
+import { ConfigError, ENDPOINT_TIMEOUT_MS, POLL_INTERVAL_MS, loadConfigs, requireTestMnemonic, type WorkerConfig } from "./config";
 import { WrongChainError, closeEndpoints, openEndpoints, pickEndpoint, type HealthyEndpoint } from "./endpoints";
 import { confirmOnExplorer } from "./explorer";
 import { addressesForType, deriveTestKeys, type TestKeys } from "./keys";
@@ -214,7 +215,15 @@ async function confirmSeen(db: Db, cfg: WorkerConfig, endpoint: HealthyEndpoint)
 }
 
 async function main() {
-  const cfg = loadConfig();
+  const configs = loadConfigs();
+  const db = createDb();
+  // Each network runs its own loop. If one stops with an error, the process exits
+  // so the host restarts it, the same as a single-network worker.
+  await Promise.all(configs.map((cfg) => runNetwork(db, cfg)));
+  await db.$client.end();
+}
+
+async function runNetwork(db: Db, cfg: WorkerConfig) {
   const mnemonic = cfg.keySource === "derived" ? requireTestMnemonic() : undefined;
   const endpoints = openEndpoints(cfg.grpcUrls);
   console.log(
@@ -222,7 +231,6 @@ async function main() {
   );
   console.log(`          endpoints: ${endpoints.map((e) => e.url).join(", ")}`);
 
-  const db = createDb();
   if (cfg.keySource === "pool") {
     const [{ n }] = await db
       .select({ n: sql<number>`count(*)::int` })
@@ -238,13 +246,13 @@ async function main() {
       endpoint = await pickEndpoint(endpoints, cfg.profile.chainName);
     } catch (err) {
       if (err instanceof WrongChainError) throw err; // never fall through to another chain
-      console.error(`error     ${err instanceof Error ? err.message : err}`);
+      console.error(`error     [${cfg.network}] ${err instanceof Error ? err.message : err}`);
     }
     try {
       // Expire stale pending tests before assigning, so they never get an address.
       await expireUnassigned(db, cfg);
       if (endpoint) {
-        if (endpoint.url !== lastUrl) console.log(`using     ${endpoint.url} (tip ${endpoint.tip})`);
+        if (endpoint.url !== lastUrl) console.log(`using     [${cfg.network}] ${endpoint.url} (tip ${endpoint.tip})`);
         lastUrl = endpoint.url;
         await heartbeat(db, cfg, endpoint);
         await assignPending(db, cfg, endpoint, mnemonic);
@@ -262,7 +270,7 @@ async function main() {
       // cycle instead of crashing the process into a restart loop. Each step only
       // writes what it finished, so the next cycle picks up where this one stopped.
       if (once) throw err;
-      console.error(`error     cycle failed, retrying in ${POLL_INTERVAL_MS / 1000}s: ${describe(err)}`);
+      console.error(`error     [${cfg.network}] cycle failed, retrying in ${POLL_INTERVAL_MS / 1000}s: ${describe(err)}`);
     }
     // Deposit checks need only the explorer, not lightwalletd, and run even when the cycle above failed.
     // depositStep catches its own errors and stops after its time budget.
@@ -274,7 +282,6 @@ async function main() {
     await sleep(POLL_INTERVAL_MS);
   }
   closeEndpoints(endpoints);
-  await db.$client.end();
 }
 
 /** The message plus its causes: Drizzle wraps driver errors as "Failed query: ...", and the reason is in `cause`. */
