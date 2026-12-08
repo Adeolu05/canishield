@@ -44,3 +44,18 @@ test("a pool worker refuses a readable seed on any network", () => {
   assert.throws(() => loadConfig({ ZECPROOF_KEY_SOURCE: "pool", WORKER_TEST_MNEMONIC: "abandon abandon" }), /uses the key pool/);
   assert.equal(loadConfig({ ZECPROOF_KEY_SOURCE: "pool" }).keySource, "pool");
 });
+
+test("one process can run several networks, each under its own rules", async () => {
+  const { loadConfigs } = await import("./config");
+  assert.deepEqual(loadConfigs({}).map((c) => c.network), ["testnet"]);
+  // Mainnet still needs its own flag when listed with testnet.
+  assert.throws(() => loadConfigs({ ZECPROOF_NETWORK: "mainnet,testnet" }), ConfigError);
+  const both = loadConfigs({ ZECPROOF_NETWORK: "mainnet, testnet", ZECPROOF_ALLOW_MAINNET: "yes" });
+  assert.deepEqual(both.map((c) => c.network), ["mainnet", "testnet"]);
+  assert.equal(both[0].requiredConfirmations, 10);
+  assert.equal(both[0].keySource, "pool");
+  // A seed anywhere in the environment still blocks mainnet.
+  assert.throws(() => loadConfigs({ ZECPROOF_NETWORK: "mainnet,testnet", ZECPROOF_ALLOW_MAINNET: "yes", WORKER_TEST_MNEMONIC: "x" }), /must not be able to read any seed/);
+  assert.throws(() => loadConfigs({ ZECPROOF_NETWORK: "testnet,testnet" }), /twice/);
+  assert.throws(() => loadConfigs({ ZECPROOF_NETWORK: " , " }), /empty/);
+});

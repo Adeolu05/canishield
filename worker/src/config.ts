@@ -1,4 +1,6 @@
-// Worker configuration. One worker process serves exactly one network.
+// Worker configuration. Each network gets its own config; one process can run
+// several networks side by side (ZECPROOF_NETWORK=mainnet,testnet), and every
+// rule below still applies to each network on its own.
 //
 // Mainnet is off unless BOTH ZECPROOF_NETWORK=mainnet and
 // ZECPROOF_ALLOW_MAINNET=yes are set. A mainnet worker uses only the
@@ -71,6 +73,14 @@ export function loadConfig(env = process.env): WorkerConfig {
     explorerCheck: profile.requireExplorerCheck || env.ZECPROOF_EXPLORER_CHECK === "on",
     testTtlHours: Number(env.TEST_TTL_HOURS ?? 48),
   };
+}
+
+/** One config per network in ZECPROOF_NETWORK (comma-separated, e.g. "mainnet,testnet"). */
+export function loadConfigs(env = process.env): WorkerConfig[] {
+  const names = (env.ZECPROOF_NETWORK ?? "testnet").split(",").map((n) => n.trim()).filter(Boolean);
+  if (names.length === 0) throw new ConfigError("ZECPROOF_NETWORK is empty.");
+  if (new Set(names).size !== names.length) throw new ConfigError("ZECPROOF_NETWORK lists a network twice.");
+  return names.map((n) => loadConfig({ ...env, ZECPROOF_NETWORK: n }));
 }
 
 export const POLL_INTERVAL_MS = 30_000;

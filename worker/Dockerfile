@@ -24,12 +24,21 @@ COPY keygen/package.json keygen/
 COPY worker/package.json worker/
 COPY web/package.json web/
 # Only the worker's dependency tree (plus the db/zcash workspaces it uses).
-# Dev dependencies stay: the worker runs TypeScript through tsx.
+# Dev dependencies stay for the build step below (esbuild comes with tsx).
 RUN npm ci --workspace worker --no-audit --no-fund && npm cache clean --force
 
 COPY packages/db packages/db
 COPY packages/zcash packages/zcash
 COPY worker worker
+
+# Bundle the worker and its workspace packages into one plain JS file, so the
+# running process is a single `node` with no TypeScript compiler in memory.
+# npm packages stay external and load from node_modules as usual.
+RUN cd worker && /app/node_modules/.bin/esbuild src/index.ts --bundle --platform=node --format=esm \
+      --target=node22 --outfile=dist/index.mjs \
+      --external:@grpc/* --external:@ledgerhq/* --external:@scure/* --external:@noble/* \
+      --external:drizzle-orm --external:postgres \
+      --banner:js="import{createRequire}from'module';const require=createRequire(import.meta.url);"
 
 # Fail the build, not the deploy, if the native binary doesn't load here.
 RUN node -e "require('@ledgerhq/zcash-utils').testDeriveKeys" >/dev/null
@@ -42,5 +51,5 @@ ENV ZECPROOF_KEY_SOURCE=pool
 
 USER node
 WORKDIR /app/worker
-# tsx directly (not npm start) so SIGTERM reaches the process on redeploys.
-CMD ["/app/node_modules/.bin/tsx", "src/index.ts"]
+# node directly (not npm start) so SIGTERM reaches the process on redeploys.
+CMD ["node", "dist/index.mjs"]
