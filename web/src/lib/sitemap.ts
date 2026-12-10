@@ -7,6 +7,7 @@ import type { MetadataRoute } from "next";
 const STATIC_PAGES: Array<{ path: string; changeFrequency: "hourly" | "daily" | "weekly"; priority: number }> = [
   { path: "/", changeFrequency: "hourly", priority: 1 },
   { path: "/status", changeFrequency: "hourly", priority: 0.9 },
+  { path: "/nu8", changeFrequency: "daily", priority: 0.7 },
   { path: "/nu7", changeFrequency: "weekly", priority: 0.6 },
   { path: "/report/outcome", changeFrequency: "weekly", priority: 0.5 },
   { path: "/testnet", changeFrequency: "daily", priority: 0.4 },

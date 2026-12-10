@@ -92,6 +92,13 @@
       "when": 1794786975287,
       "tag": "0012_live_status",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796942410214,
+      "tag": "0013_upgrade_height",
+      "breakpoints": true
     }
   ]
 }

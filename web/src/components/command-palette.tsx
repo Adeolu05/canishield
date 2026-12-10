@@ -24,6 +24,7 @@ interface Item {
 const ACTIONS: Item[] = [
   { id: "a-board", label: "Mainnet board", href: "/", group: "Jump to", icon: LayoutGrid, keywords: "home results" },
   { id: "a-status", label: "Can I move ZEC right now?", hint: "live", href: "/status", group: "Jump to", icon: Radio, keywords: "status paused deposits withdrawals maintenance live" },
+  { id: "a-nu8", label: "Ready for NU8?", hint: "upgrade", href: "/nu8", group: "Jump to", icon: Rocket, keywords: "network upgrade sapling bonsai post-quantum countdown" },
   { id: "a-nu7", label: "Ready for NU7?", hint: "upgrade", href: "/nu7", group: "Jump to", icon: Rocket, keywords: "network upgrade sprout countdown zebra" },
   { id: "a-testnet", label: "Testnet board", href: "/testnet", group: "Jump to", icon: FlaskConical, keywords: "taz rehearsal" },
   { id: "a-test", label: "Run a test", hint: "mainnet", href: "/test", group: "Jump to", icon: Send, keywords: "start new" },

@@ -72,7 +72,14 @@ async function assignPending(db: Db, cfg: WorkerConfig, endpoint: HealthyEndpoin
 
 /** Liveness for the web app's scanner pill. Never allowed to stop a cycle. */
 async function heartbeat(db: Db, cfg: WorkerConfig, endpoint: HealthyEndpoint) {
-  const row = { network: cfg.network, tip: endpoint.tip, endpoint: endpoint.url, seenAt: new Date() };
+  const row = {
+    network: cfg.network,
+    tip: endpoint.tip,
+    endpoint: endpoint.url,
+    seenAt: new Date(),
+    upgradeName: endpoint.upgrade?.name ?? null,
+    upgradeHeight: endpoint.upgrade?.height ?? null,
+  };
   try {
     await db.insert(workerHeartbeats).values(row).onConflictDoUpdate({ target: workerHeartbeats.network, set: row });
   } catch (err) {

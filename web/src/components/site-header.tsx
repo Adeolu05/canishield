@@ -13,6 +13,7 @@ import { CommandPalette } from "./command-palette";
 const NAV = [
   { href: "/", label: "Board", match: (p: string) => p === "/" || p.startsWith("/services/") },
   { href: "/status", label: "Status", match: (p: string) => p === "/status" },
+  { href: "/nu8", label: "NU8", match: (p: string) => p === "/nu8" },
   { href: "/nu7", label: "NU7", match: (p: string) => p === "/nu7" },
   { href: "/testnet", label: "Testnet", match: (p: string) => p.startsWith("/testnet") },
   { href: "/api/results.json", label: "API", match: () => false },
