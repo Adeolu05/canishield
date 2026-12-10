@@ -286,7 +286,7 @@ export async function Nu8View() {
         <ol className="grid gap-4 sm:grid-cols-2">
           {CHANGES.map((c) => (
             <li key={c.title} className="flex flex-col rounded-2xl border border-line bg-surface p-6" style={{ borderTop: `3px solid ${c.color}` }}>
-              <span className="w-fit rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-semibold tracking-wider" style={{ color: c.color, borderColor: c.color }}>
+              <span className="w-fit rounded-full px-2.5 py-0.5 font-mono text-[11px] font-semibold tracking-wider text-[#0b0a08]" style={{ background: c.color }}>
                 {c.tag}
               </span>
               <h3 className="mt-4 font-semibold">{c.title}</h3>
