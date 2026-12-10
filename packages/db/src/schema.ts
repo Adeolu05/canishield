@@ -543,6 +543,9 @@ export const workerHeartbeats = pgTable(
     tip: integer("tip").notNull(),
     endpoint: text("endpoint").notNull(),
     seenAt: timestamp("seen_at", { withTimezone: true }).notNull(),
+    // The next network upgrade the endpoint reports as scheduled (GetLightdInfo), if any.
+    upgradeName: text("upgrade_name"),
+    upgradeHeight: integer("upgrade_height"),
   },
   (t) => [check("worker_heartbeats_network_valid", sql`${t.network} IN ${NETWORK_LIST}`)],
 );

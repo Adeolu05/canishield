@@ -11,6 +11,10 @@ export interface LightdInfo {
   vendor: string;
   chainName: string;
   blockHeight: string;
+  /** Next pending network upgrade, empty if none scheduled. */
+  upgradeName?: string;
+  /** Its activation height (uint64 as a string), "0" if none scheduled. */
+  upgradeHeight?: string;
 }
 
 export interface AddressUtxo {

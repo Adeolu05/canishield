@@ -10,6 +10,21 @@ export interface Endpoint {
 
 export interface HealthyEndpoint extends Endpoint {
   tip: number;
+  /** The next network upgrade this endpoint has scheduled, if any. */
+  upgrade: PendingUpgrade | null;
+}
+
+export interface PendingUpgrade {
+  name: string;
+  height: number;
+}
+
+/** Reads the pending upgrade from GetLightdInfo. Anything missing, zero or malformed means none scheduled. */
+export function pendingUpgrade(info: { upgradeName?: string; upgradeHeight?: string | number }): PendingUpgrade | null {
+  const name = (info.upgradeName ?? "").trim();
+  const height = Number(info.upgradeHeight ?? 0);
+  if (!name || !Number.isSafeInteger(height) || height <= 0) return null;
+  return { name: name.slice(0, 32), height };
 }
 
 /** An endpoint answered but is on the wrong chain. Always fatal. */
@@ -42,7 +57,7 @@ export async function pickEndpoint(endpoints: Endpoint[], chainName: "main" | "t
     }
     try {
       const tip = await withTimeout(zcash.getChainTip(ep.url), ENDPOINT_TIMEOUT_MS);
-      return { ...ep, tip };
+      return { ...ep, tip, upgrade: pendingUpgrade(info) };
     } catch (err) {
       failures.push(`${ep.url}: ${err instanceof Error ? err.message : err}`);
     }
