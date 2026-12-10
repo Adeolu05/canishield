@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { MARK_CHECK, MARK_SHIELD } from "./brand";
+import { BONSAI_DOTS } from "./bonsai-dots";
 import { NU8_TESTNET_HEIGHT, formatRemaining, type Nu8State } from "./nu8";
 
 const W = 1200;
@@ -57,8 +58,25 @@ export async function nu8Card(state: Nu8State, remainingMs: number | null, etaMs
   const footer = upcoming ? `Activates at Mainnet block ${fmt(state.height)}` : "Every claim on the page links to its source";
   const glow = "radial-gradient(ellipse 760px 320px at 74% 40%, rgba(244,183,40,0.18), rgba(11,10,8,0))";
 
+  // The dot-matrix bonsai from the /nu8 hero, behind the right half of the card.
+  const treeH = 600;
+  const treeW = Math.round((BONSAI_DOTS.width / BONSAI_DOTS.height) * treeH);
+  const tree = (
+    <svg
+      width={treeW}
+      height={treeH}
+      viewBox={`0 0 ${BONSAI_DOTS.width} ${BONSAI_DOTS.height}`}
+      style={{ position: "absolute", right: 30, top: 20, opacity: 0.55 }}
+    >
+      {BONSAI_DOTS.paths.map((p, i) => (
+        <path key={i} d={p.d} fill={p.fill} fillOpacity={p.opacity} />
+      ))}
+    </svg>
+  );
+
   const element = (
-    <div style={{ width: W, height: H, display: "flex", flexDirection: "column", justifyContent: "space-between", padding: "52px 56px 44px", background: BG, backgroundImage: glow, color: INK, fontFamily: "Inter Tight" }}>
+    <div style={{ width: W, height: H, display: "flex", flexDirection: "column", justifyContent: "space-between", padding: "52px 56px 44px", background: BG, backgroundImage: glow, color: INK, fontFamily: "Inter Tight", position: "relative" }}>
+      {tree}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 14, fontSize: 26, fontWeight: 700 }}>
           <svg width={36} height={36} viewBox="0 0 32 32">
@@ -89,7 +107,7 @@ export async function nu8Card(state: Nu8State, remainingMs: number | null, etaMs
         {CHANGES.map((c) => (
           <div
             key={c.tag}
-            style={{ display: "flex", flex: 1, flexDirection: "column", gap: 6, padding: "18px 22px", borderRadius: 18, border: `2px solid ${c.color}`, background: "rgba(255,255,255,0.03)" }}
+            style={{ display: "flex", flex: 1, flexDirection: "column", gap: 6, padding: "18px 22px", borderRadius: 18, border: `2px solid ${c.color}`, background: "rgba(16,14,11,0.88)" }}
           >
             <div style={{ display: "flex", fontFamily: "Mono", fontSize: 15, letterSpacing: 3, color: c.color }}>{c.tag}</div>
             <div style={{ display: "flex", fontSize: 26, fontWeight: 700 }}>{c.title}</div>
