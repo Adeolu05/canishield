@@ -72,16 +72,16 @@ async function assignPending(db: Db, cfg: WorkerConfig, endpoint: HealthyEndpoin
 
 /** Liveness for the web app's scanner pill. Never allowed to stop a cycle. */
 async function heartbeat(db: Db, cfg: WorkerConfig, endpoint: HealthyEndpoint) {
-  const row = {
-    network: cfg.network,
-    tip: endpoint.tip,
-    endpoint: endpoint.url,
-    seenAt: new Date(),
-    upgradeName: endpoint.upgrade?.name ?? null,
-    upgradeHeight: endpoint.upgrade?.height ?? null,
-  };
+  const live = { network: cfg.network, tip: endpoint.tip, endpoint: endpoint.url, seenAt: new Date() };
+  const upgrade = endpoint.upgrade ? { upgradeName: endpoint.upgrade.name, upgradeHeight: endpoint.upgrade.height } : null;
   try {
-    await db.insert(workerHeartbeats).values(row).onConflictDoUpdate({ target: workerHeartbeats.network, set: row });
+    // Keep the last upgrade an endpoint reported when the current one reports none: endpoints
+    // stop listing an upgrade once it activates, and an older lightwalletd never lists one.
+    // Without this the /nu8 countdown falls back to "height not set" in both cases.
+    await db
+      .insert(workerHeartbeats)
+      .values({ ...live, upgradeName: upgrade?.upgradeName ?? null, upgradeHeight: upgrade?.upgradeHeight ?? null })
+      .onConflictDoUpdate({ target: workerHeartbeats.network, set: { ...live, ...upgrade } });
   } catch (err) {
     console.warn(`heartbeat ${err instanceof Error ? err.message : err}`);
   }
