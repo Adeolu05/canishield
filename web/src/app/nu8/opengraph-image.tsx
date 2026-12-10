@@ -1,33 +1,21 @@
-import { ogImage, OG_SIZE } from "@/lib/og";
-import { NU8_MAINNET_HEIGHT, nu8State } from "@/lib/nu8";
+import { NU8_MAINNET_HEIGHT, nu8State, type Nu8State } from "@/lib/nu8";
+import { nu8Card } from "@/lib/nu8-card";
 import { getScannerHeartbeat } from "@/lib/queries";
 
-export const alt = "Ready for NU8? What Zcash's next network upgrade changes and what to check";
-export const size = OG_SIZE;
+export const alt = "Ready for NU8? What Zcash's next network upgrade changes: post-quantum transparent addresses, Sapling closing to new deposits, Ironwood staying";
+export const size = { width: 1200, height: 630 };
 // The card follows the countdown, so redraw it at most every 5 minutes.
 export const revalidate = 300;
 export const contentType = "image/png";
 
-const fmt = (n: number) => n.toLocaleString("en-US");
-
 export default async function Image() {
-  let line = "Mainnet height not set yet";
+  let state: Nu8State = { phase: "unknown" };
   try {
     const hb = await getScannerHeartbeat("mainnet");
-    const s = nu8State(hb ? { tip: hb.tip, seenAt: hb.seenAt, upgradeName: hb.upgradeName, upgradeHeight: hb.upgradeHeight } : null, NU8_MAINNET_HEIGHT);
-    if (s.phase === "upcoming") line = `${fmt(s.blocksLeft)} blocks to go · block ${fmt(s.height)}`;
-    if (s.phase === "live") line = `Live since block ${fmt(s.height)}`;
+    state = nu8State(hb ? { tip: hb.tip, seenAt: hb.seenAt, upgradeName: hb.upgradeName, upgradeHeight: hb.upgradeHeight } : null, NU8_MAINNET_HEIGHT);
   } catch {
-    // a database problem keeps the "not set" line
+    // a database problem draws the "height not set" card
   }
-  return ogImage({
-    network: "mainnet",
-    eyebrow: "Zcash network upgrade · NU8",
-    title: line.startsWith("Live") ? "NU8 is live" : "Ready for NU8?",
-    lines: [
-      { text: line, tone: "warn" },
-      { text: "Post-quantum transparent addresses" },
-      { text: "Sapling closes to new deposits" },
-    ],
-  });
+  const etaMs = state.phase === "upcoming" ? state.etaMs : null;
+  return nu8Card(state, etaMs !== null ? etaMs - Date.now() : null, etaMs);
 }
