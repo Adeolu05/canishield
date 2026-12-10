@@ -1,8 +1,13 @@
 import Link from "next/link";
+import localFont from "next/font/local";
 import { Archive, ArrowDown, ArrowRight, ArrowUpRight, Building2, Clock, Server, Smartphone } from "lucide-react";
 import { canCreateTests } from "@/lib/network";
 import { NU8_BRANCH_ID, NU8_MAINNET_HEIGHT, NU8_MAINNET_MIN_PROTOCOL, NU8_TESTNET_HEIGHT, SOURCES, formatRemaining, nu8State, type Nu8State } from "@/lib/nu8";
 import { getScannerHeartbeat } from "@/lib/queries";
+import { HalftoneBonsai } from "@/components/halftone-bonsai";
+
+// The serif accent from the share cards, so the page and its card match.
+const serif = localFont({ src: "../../assets/fonts/InstrumentSerif-Italic.ttf", style: "italic", weight: "400", display: "swap" });
 
 type Source = (typeof SOURCES)[keyof typeof SOURCES];
 const fmt = (n: number) => n.toLocaleString("en-US");
@@ -90,78 +95,94 @@ const ROLES = [
 const CHANGES = [
   {
     title: "Post-quantum transparent addresses",
+    tag: "NEW",
+    color: "#f4b728",
     body: "A new kind of transparent address, signed with Bonsai, a hash-based scheme from the SPHINCS family. It protects funds against quantum attacks on today's signatures. It is still transparent: amounts and activity are public.",
     sources: [SOURCES.zip280, SOURCES.zodl],
   },
   {
     title: "Sapling closes to new deposits",
+    tag: "CLOSING",
+    color: "#ff6b7a",
     body: "Every transaction's Sapling value balance must be zero or more, so value can leave Sapling or move within it, but never enter it. Coinbase can't pay Sapling either.",
     sources: [SOURCES.zip219],
   },
   {
     title: "Ironwood stays",
+    tag: "STAYS",
+    color: "#3ddc97",
     body: "The Ironwood shielded pool keeps working after NU8. A fully post-quantum shielded pool is a later upgrade.",
     sources: [SOURCES.zodl, SOURCES.pq],
   },
   {
     title: "A new transaction format",
+    tag: "FORMAT",
+    color: "#a5b4fc",
     body: "NU8 adds v7 transactions. The existing v5 and v6 formats stay valid, and nodes must accept all three.",
     sources: [SOURCES.zip280],
   },
 ];
 
+/** The hero's glass card: always dark, over the dot-matrix bonsai. */
 function Status({ state, remainingMs }: { state: Nu8State; remainingMs: number | null }) {
-  const box = "rounded-2xl border border-line bg-surface p-6";
-  if (state.phase === "upcoming") {
-    return (
-      <div className={box}>
-        <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-accent-ink">Live from our scanner</p>
-        <p className="mt-3 text-4xl font-semibold tabular-nums">{fmt(state.blocksLeft)}</p>
-        <p className="text-sm text-muted">blocks to NU8 on Mainnet</p>
-        <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
-          <div>
-            <dt className="text-subtle">Activation block</dt>
-            <dd className="tabular-nums">{fmt(state.height)}</dd>
-          </div>
-          <div>
-            <dt className="text-subtle">Current block</dt>
-            <dd className="tabular-nums">{fmt(state.tip)}</dd>
-          </div>
-        </dl>
-        <p className="mt-4 text-sm">
-          About <strong>{formatRemaining(remainingMs ?? 0)}</strong> at 25 seconds per block.
-        </p>
-        <p className="mt-2 text-xs text-subtle">An estimate. The height is what&apos;s fixed; the time depends on how fast blocks arrive.</p>
-      </div>
-    );
-  }
-  if (state.phase === "live") {
-    return (
-      <div className={box}>
-        <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-accent-ink">Live from our scanner</p>
-        <p className="mt-3 text-3xl font-semibold">NU8 is live</p>
-        <p className="mt-2 text-sm text-muted">
-          Activated at block <span className="tabular-nums text-foreground">{fmt(state.height)}</span>, {fmt(state.blocksSince)} blocks ago.
-        </p>
-      </div>
-    );
-  }
+  const badge =
+    state.phase === "live"
+      ? { text: "Live", cls: "bg-[#3ddc97] text-[#0b0a08]" }
+      : state.phase === "upcoming"
+        ? { text: "Counting down", cls: "bg-[#f4b728] text-[#0b0a08]" }
+        : { text: "Height not set", cls: "border border-[#f4b728]/60 text-[#f4b728]" };
   return (
-    <div className={box}>
-      <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-accent-ink">Mainnet countdown</p>
-      <p className="mt-3 text-2xl font-semibold">Height not set yet</p>
-      <p className="mt-2 text-sm text-muted">
-        ZIP 280 lists the Mainnet activation height as still to be decided. This page starts counting down the moment the network reports one.
-      </p>
-      {state.phase === "unscheduled" && (
-        <p className="mt-4 text-sm">
-          Mainnet today: block <span className="tabular-nums">{fmt(state.tip)}</span>.
-        </p>
+    <div className="relative max-w-xl rounded-2xl border border-white/10 bg-[#16140f]/75 p-5 text-[#f3eee3] shadow-[0_40px_120px_-40px_rgba(0,0,0,0.9)] backdrop-blur-md sm:p-6">
+      <div className="flex items-center gap-3">
+        <span className={`rounded-full px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider ${badge.cls}`}>{badge.text}</span>
+        <span className="font-mono text-xs text-[#8f877a]">#mainnet</span>
+      </div>
+      {state.phase === "upcoming" ? (
+        <>
+          <p className="mt-4 text-5xl font-semibold tabular-nums tracking-tight text-[#f4b728]">{fmt(state.blocksLeft)}</p>
+          <p className="mt-1 text-lg">blocks to NU8</p>
+          <dl className="mt-5 grid grid-cols-2 gap-4 border-t border-white/10 pt-4 text-sm">
+            <div>
+              <dt className="text-[#8f877a]">Activation block</dt>
+              <dd className="mt-1 font-mono tabular-nums">{fmt(state.height)}</dd>
+            </div>
+            <div>
+              <dt className="text-[#8f877a]">Current block</dt>
+              <dd className="mt-1 font-mono tabular-nums">{fmt(state.tip)}</dd>
+            </div>
+          </dl>
+          <p className="mt-5 text-sm">
+            About <strong>{formatRemaining(remainingMs ?? 0)}</strong> at 25 seconds per block.
+          </p>
+          <p className="mt-2 text-xs text-[#8f877a]">An estimate. The height is what&apos;s fixed; the time depends on how fast blocks arrive.</p>
+        </>
+      ) : state.phase === "live" ? (
+        <>
+          <p className="mt-4 text-4xl font-semibold tracking-tight text-[#3ddc97]">NU8 is live</p>
+          <p className="mt-3 text-sm text-[#c9c1b3]">
+            Activated at block <span className="font-mono tabular-nums text-[#f3eee3]">{fmt(state.height)}</span>, {fmt(state.blocksSince)} blocks ago.
+          </p>
+        </>
+      ) : (
+        <>
+          <p className="mt-4 text-4xl font-semibold tracking-tight">Soon.</p>
+          <p className="mt-3 text-sm text-[#c9c1b3]">
+            ZIP 280 lists the Mainnet activation height as still to be decided. This card starts counting down the moment the network reports one.
+          </p>
+          <dl className="mt-5 grid grid-cols-2 gap-4 border-t border-white/10 pt-4 text-sm">
+            {state.phase === "unscheduled" && (
+              <div>
+                <dt className="text-[#8f877a]">Mainnet today</dt>
+                <dd className="mt-1 font-mono tabular-nums">block {fmt(state.tip)}</dd>
+              </div>
+            )}
+            <div>
+              <dt className="text-[#8f877a]">Testnet (its own chain)</dt>
+              <dd className="mt-1 font-mono tabular-nums">block {fmt(NU8_TESTNET_HEIGHT)}</dd>
+            </div>
+          </dl>
+        </>
       )}
-      <p className="mt-2 text-xs text-subtle">
-        Testnet is a separate chain with its own block numbers. NU8 activates there at block{" "}
-        <span className="tabular-nums">{fmt(NU8_TESTNET_HEIGHT)}</span>.
-      </p>
     </div>
   );
 }
@@ -185,36 +206,45 @@ export async function Nu8View() {
 
   return (
     <div className="space-y-16">
-      <section className="relative isolate grid gap-8 pt-8 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-center lg:gap-12 lg:pt-16">
-        <div aria-hidden="true" className="zp-bleed pointer-events-none -top-10 bottom-0 -z-10">
-          <div className="zp-dots absolute inset-0" />
+      <section className="relative isolate -mt-8 flex min-h-[680px] flex-col justify-center py-16 text-[#f3eee3] sm:-mt-10 lg:py-20">
+        <div aria-hidden="true" className="zp-bleed pointer-events-none inset-y-0 -z-10 overflow-hidden bg-[#0b0a08]">
+          <HalftoneBonsai className="absolute inset-0 size-full" />
+          <div className="absolute inset-0 bg-[linear-gradient(90deg,#0b0a08_0%,rgba(11,10,8,0.8)_38%,rgba(11,10,8,0)_62%)] max-lg:bg-[linear-gradient(180deg,rgba(11,10,8,0.95)_0%,rgba(11,10,8,0.6)_55%,rgba(11,10,8,0.2)_100%)]" />
+          <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-b from-transparent to-[#0b0a08]" />
         </div>
-        <div className="space-y-8">
+        <div className="max-w-2xl space-y-8">
           <div>
-            <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-accent-ink">Zcash network upgrade · NU8</p>
-            <h1 className="mt-4 text-balance text-4xl font-semibold tracking-tight sm:text-6xl">{live ? "NU8 is live" : "Ready for NU8?"}</h1>
-            <p className="mt-6 max-w-[60ch] text-pretty text-lg text-muted">
-              NU8 adds post-quantum transparent addresses and stops new ZEC from entering the Sapling pool. Ironwood keeps working. Here is
-              what to check, depending on how you hold ZEC.
+            <p className="font-mono text-xs uppercase tracking-[0.22em] text-[#f4b728]">Zcash network upgrade · NU8</p>
+            <h1 className="mt-5 text-balance text-5xl font-semibold leading-[1.02] tracking-tight sm:text-7xl">
+              {live ? (
+                <>
+                  NU8 is <span className="italic text-[#f4b728]" style={{ fontFamily: serif.style.fontFamily, fontWeight: 400 }}>live.</span>
+                </>
+              ) : (
+                <>
+                  Ready for <span className="italic text-[#f4b728]" style={{ fontFamily: serif.style.fontFamily, fontWeight: 400 }}>NU8?</span>
+                </>
+              )}
+            </h1>
+            <p className="mt-6 max-w-[52ch] text-pretty text-lg text-[#c9c1b3]">
+              Post-quantum transparent addresses arrive, and the Sapling pool closes to new ZEC. Ironwood keeps working. Here is what to
+              check, depending on how you hold ZEC.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-4">
+          <div className="flex flex-wrap items-center gap-5">
             <a
               href="#what-to-do"
-              className="inline-flex h-11 items-center gap-2 rounded-lg bg-accent px-6 text-sm font-semibold text-[#18181b] transition-[filter] duration-150 hover:brightness-105"
+              className="inline-flex h-12 items-center gap-2 rounded-xl bg-[#f4b728] px-6 text-sm font-semibold text-[#18181b] transition-[filter] duration-150 hover:brightness-105"
             >
               What do I need to do? <ArrowDown aria-hidden="true" className="size-4" />
             </a>
-            <Link
-              href="/"
-              className="inline-flex h-11 items-center gap-2 rounded-lg border border-line-strong px-6 text-sm font-medium text-foreground transition-colors duration-150 hover:bg-surface-2"
-            >
+            <Link href="/" className="inline-flex items-center gap-2 text-sm font-medium text-[#f3eee3] underline-offset-4 hover:underline">
               Check a service <ArrowRight aria-hidden="true" className="size-4" />
             </Link>
           </div>
-          <p className="text-xs text-subtle">Every claim on this page links to its source. The NU8 ZIPs are still Drafts, so details can change.</p>
+          <Status state={state} remainingMs={remainingMs} />
+          <p className="text-xs text-[#8f877a]">Every claim on this page links to its source. The NU8 ZIPs are still Drafts, so details can change.</p>
         </div>
-        <Status state={state} remainingMs={remainingMs} />
       </section>
 
       <section id="what-to-do" aria-labelledby="what-to-do-title" className="space-y-6">
@@ -254,10 +284,10 @@ export async function Nu8View() {
           What NU8 changes
         </h2>
         <ol className="grid gap-4 sm:grid-cols-2">
-          {CHANGES.map((c, i) => (
-            <li key={c.title} className="flex flex-col rounded-2xl border border-line bg-surface p-6">
-              <span className="grid size-8 place-items-center rounded-full border border-line-strong font-mono text-xs font-semibold tabular-nums text-accent-ink">
-                {i + 1}
+          {CHANGES.map((c) => (
+            <li key={c.title} className="flex flex-col rounded-2xl border border-line bg-surface p-6" style={{ borderTop: `3px solid ${c.color}` }}>
+              <span className="w-fit rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-semibold tracking-wider" style={{ color: c.color, borderColor: c.color }}>
+                {c.tag}
               </span>
               <h3 className="mt-4 font-semibold">{c.title}</h3>
               <p className="mt-2 text-sm text-muted">{c.body}</p>
