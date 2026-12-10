@@ -153,12 +153,15 @@ function Status({ state, remainingMs }: { state: Nu8State; remainingMs: number |
       <p className="mt-2 text-sm text-muted">
         ZIP 280 lists the Mainnet activation height as still to be decided. This page starts counting down the moment the network reports one.
       </p>
-      <p className="mt-4 text-sm">
-        Testnet activates at block <span className="tabular-nums">{fmt(NU8_TESTNET_HEIGHT)}</span>.
-      </p>
       {state.phase === "unscheduled" && (
-        <p className="mt-2 text-xs text-subtle">Mainnet is at block {fmt(state.tip)}.</p>
+        <p className="mt-4 text-sm">
+          Mainnet today: block <span className="tabular-nums">{fmt(state.tip)}</span>.
+        </p>
       )}
+      <p className="mt-2 text-xs text-subtle">
+        Testnet is a separate chain with its own block numbers. NU8 activates there at block{" "}
+        <span className="tabular-nums">{fmt(NU8_TESTNET_HEIGHT)}</span>.
+      </p>
     </div>
   );
 }
