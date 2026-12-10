@@ -19,11 +19,14 @@ export interface PendingUpgrade {
   height: number;
 }
 
+const PG_INT_MAX = 2_147_483_647;
+
 /** Reads the pending upgrade from GetLightdInfo. Anything missing, zero or malformed means none scheduled. */
 export function pendingUpgrade(info: { upgradeName?: string; upgradeHeight?: string | number }): PendingUpgrade | null {
   const name = (info.upgradeName ?? "").trim();
   const height = Number(info.upgradeHeight ?? 0);
-  if (!name || !Number.isSafeInteger(height) || height <= 0) return null;
+  // upgrade_height is a Postgres integer: a larger value would fail the whole heartbeat write.
+  if (!name || !Number.isSafeInteger(height) || height <= 0 || height > PG_INT_MAX) return null;
   return { name: name.slice(0, 32), height };
 }
 

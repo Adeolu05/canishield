@@ -2,7 +2,7 @@ import Link from "next/link";
 import localFont from "next/font/local";
 import { Archive, ArrowDown, ArrowRight, ArrowUpRight, Building2, Clock, Server, Smartphone } from "lucide-react";
 import { canCreateTests } from "@/lib/network";
-import { NU8_BRANCH_ID, NU8_MAINNET_HEIGHT, NU8_MAINNET_MIN_PROTOCOL, NU8_TESTNET_HEIGHT, SOURCES, formatRemaining, nu8State, type Nu8State } from "@/lib/nu8";
+import { NU8_BRANCH_ID, NU8_MAINNET_HEIGHT, NU8_MAINNET_MIN_PROTOCOL, NU8_TESTNET_HEIGHT, SOURCES, SPACING_S, formatRemaining, nu8State, type Nu8State } from "@/lib/nu8";
 import { getScannerHeartbeat } from "@/lib/queries";
 import { HalftoneBonsai } from "@/components/halftone-bonsai";
 
@@ -112,7 +112,7 @@ const CHANGES = [
     tag: "STAYS",
     color: "#3ddc97",
     body: "The Ironwood shielded pool keeps working after NU8. A fully post-quantum shielded pool is a later upgrade.",
-    sources: [SOURCES.zodl, SOURCES.pq],
+    sources: [SOURCES.zip280, SOURCES.zodl],
   },
   {
     title: "A new transaction format",
@@ -152,7 +152,7 @@ function Status({ state, remainingMs }: { state: Nu8State; remainingMs: number |
             </div>
           </dl>
           <p className="mt-5 text-sm">
-            About <strong>{formatRemaining(remainingMs ?? 0)}</strong> at 25 seconds per block.
+            About <strong>{formatRemaining(remainingMs ?? 0)}</strong> at {SPACING_S} seconds per block.
           </p>
           <p className="mt-2 text-xs text-[#8f877a]">An estimate. The height is what&apos;s fixed; the time depends on how fast blocks arrive.</p>
         </>
