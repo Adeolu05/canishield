@@ -16,6 +16,7 @@ import { LivePausedLink } from "@/components/live-paused";
 import { depositsEnabled, publishedDeposits, type PublishedDeposit } from "@/lib/deposit-checks";
 import { DEPOSIT_ADDRESS_LABEL, DEPOSIT_RESULT_LABEL, DEPOSIT_SERVICE_KINDS, roundedDuration } from "@/lib/deposit-core";
 import type { DepositCellView } from "./board-client";
+import { isBothWays } from "@/lib/board-order";
 import { getNu7Snapshot } from "@/lib/nu7-data";
 import { SITE_URL } from "@/lib/site";
 import { RESEARCH_CLAIM, inactiveLast, isInactive, researchLabel, researchSource, resolutionFor, type ClaimLine } from "@/lib/research";
@@ -78,10 +79,16 @@ function ReadinessBar({ counts, total, tested }: { counts: Record<Readiness, num
       </div>
       <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
         {shown.map((k) => (
-          <li key={k} className="inline-flex items-center gap-2">
-            <StatusIcon icon={READINESS_VISUAL[k].icon} className={`size-4 ${TONE_TEXT[READINESS_VISUAL[k].tone]}`} />
-            <span className="text-muted">{READINESS_VISUAL[k].label}</span>
-            <span className="font-semibold tabular-nums">{counts[k]}</span>
+          <li key={k}>
+            {/* Each count jumps to its list. */}
+            <a
+              href={k === "untested" ? "#untested-title" : "#tested-title"}
+              className="inline-flex items-center gap-2 rounded-md underline-offset-4 transition-colors duration-150 hover:text-foreground hover:underline"
+            >
+              <StatusIcon icon={READINESS_VISUAL[k].icon} className={`size-4 ${TONE_TEXT[READINESS_VISUAL[k].tone]}`} />
+              <span className="text-muted">{READINESS_VISUAL[k].label}</span>
+              <span className="font-semibold tabular-nums">{counts[k]}</span>
+            </a>
           </li>
         ))}
       </ul>
@@ -420,6 +427,7 @@ function depositCells(deposits: PublishedDeposit[], now: Date): Map<string, Depo
       label: DEPOSIT_RESULT_LABEL[d.result],
       detail: [`${DEPOSIT_ADDRESS_LABEL[d.addressType]} address`, time, d.afterNu7 === false ? "before NU7" : null].filter(Boolean).join(" · "),
       title: `${tier} · from ${d.wallet}${d.blockTime ? ` · ${shortDate(d.blockTime, now)}` : ""}`,
+      credited: d.result === "credited",
     });
   }
   return out;
@@ -487,6 +495,10 @@ export async function BoardView({ network, dynamic = true }: { network: NetworkI
         depositNotApplicable: !(DEPOSIT_SERVICE_KINDS as readonly string[]).includes(service.kind),
         summary: status.line,
         checked: status.checked,
+        bothWays:
+          deposit && isBothWays(readiness, deposit.credited)
+            ? `${service.name}: a shielded withdrawal is verified on-chain, and a deposit from a shielded wallet was credited (${deposit.title.toLowerCase()}).`
+            : undefined,
       });
     } else {
       // One line per source. ZecHub: the UA claim if listed, else the t-address claim.
