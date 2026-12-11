@@ -12,7 +12,7 @@ import type { Readiness } from "@/lib/evidence";
 import type { ClaimLine } from "@/lib/research";
 import { READINESS_VISUAL, type CellView, type IconKey, type Tone } from "@/lib/present";
 import { groupTested, type TestedGroup } from "@/lib/board-order";
-import { StatusIcon, StatusLabel, TONE_SOFT } from "@/components/status";
+import { StatusIcon, StatusLabel, TONE_SOFT, TONE_TEXT } from "@/components/status";
 
 /** The newest published deposit check for a service (board column "Shielded deposit"). */
 export interface DepositCellView {
@@ -155,24 +155,34 @@ function Empty({ label }: { label: string }) {
   );
 }
 
-/** One line: status, tier mark, and a muted date for verified and reported results. */
+/**
+ * Status, tier mark, and a muted date for verified and reported results.
+ * The label flows as text so the tier mark stays on the label's last line when a long label wraps.
+ */
 function Cell({ cell }: { cell: CellView }) {
   if (cell.tier === "none") return <Empty label="Untested" />;
   const dated = cell.tier !== "listing";
   return (
-    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-      <StatusLabel icon={cell.icon} tone={cell.tone} label={cell.label} />
-      <TierMark cell={cell} />
-      {dated && (
-        <span className="inline-flex items-center gap-1.5 text-xs text-subtle tabular-nums">
-          <time dateTime={cell.dateIso}>{cell.dateLabel?.replace(/^(Verified|Reported) /, "")}</time>
-          {cell.stale && (
-            <span className="inline-flex items-center gap-1 text-stale">
-              <Clock aria-hidden="true" className="size-3" /> Stale
+    <div className={`flex items-start gap-2 font-medium ${TONE_TEXT[cell.tone]}`}>
+      <span className="flex h-5 shrink-0 items-center">
+        <StatusIcon icon={cell.icon} />
+      </span>
+      <span className="min-w-0">
+        {cell.label}
+        <span className="ml-2 inline-flex items-center gap-2 align-middle font-normal whitespace-nowrap">
+          <TierMark cell={cell} />
+          {dated && (
+            <span className="inline-flex items-center gap-1.5 text-xs text-subtle tabular-nums">
+              <time dateTime={cell.dateIso}>{cell.dateLabel?.replace(/^(Verified|Reported) /, "")}</time>
+              {cell.stale && (
+                <span className="inline-flex items-center gap-1 text-stale">
+                  <Clock aria-hidden="true" className="size-3" /> Stale
+                </span>
+              )}
             </span>
           )}
         </span>
-      )}
+      </span>
     </div>
   );
 }
