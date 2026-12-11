@@ -27,8 +27,10 @@ export function SiteHeader({ mainnetTests }: { mainnetTests: boolean }) {
     const el = nav.current;
     const active = el?.querySelector<HTMLElement>("[aria-current]");
     if (!el || !active || el.scrollWidth <= el.clientWidth) return;
-    // only the nav scrolls, never the page
-    el.scrollLeft = active.offsetLeft - (el.clientWidth - active.offsetWidth) / 2;
+    // centre the current tab, measured against the nav itself (offsetLeft counts from the
+    // header, which pushed the tab off the left edge); only the nav scrolls, never the page
+    const left = active.getBoundingClientRect().left - el.getBoundingClientRect().left + el.scrollLeft;
+    el.scrollLeft = left - (el.clientWidth - active.offsetWidth) / 2;
   }, [pathname]);
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-background/85 backdrop-blur supports-[backdrop-filter]:bg-background/70">
