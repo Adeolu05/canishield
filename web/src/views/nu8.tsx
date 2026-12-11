@@ -2,7 +2,7 @@ import Link from "next/link";
 import localFont from "next/font/local";
 import { Archive, ArrowDown, ArrowRight, ArrowUpRight, Building2, Clock, Server, Smartphone } from "lucide-react";
 import { canCreateTests } from "@/lib/network";
-import { NU8_BRANCH_ID, NU8_MAINNET_HEIGHT, NU8_MAINNET_MIN_PROTOCOL, NU8_TESTNET_HEIGHT, SOURCES, SPACING_S, formatRemaining, nu8State, type Nu8State } from "@/lib/nu8";
+import { NU8_BRANCH_ID, NU8_MAINNET_HEIGHT, NU8_MAINNET_MIN_PROTOCOL, NU8_TESTNET_HEIGHT, SOURCES, SPACING_S, formatRemaining, nu8State, READINESS_BOARD, type Nu8State } from "@/lib/nu8";
 import { getScannerHeartbeat } from "@/lib/queries";
 import { HalftoneBonsai } from "@/components/halftone-bonsai";
 import { LocalTime } from "@/components/local-time";
@@ -286,6 +286,20 @@ export async function Nu8View() {
         <h2 id="what-to-do-title" className="text-2xl font-semibold tracking-tight">
           What do I need to do?
         </h2>
+        {!live && (
+          <p className="text-sm text-muted">
+            <span className="font-medium text-foreground">Before activation:</span>{" "}
+            <a
+              href={READINESS_BOARD.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 font-medium text-accent-ink underline-offset-4 hover:underline"
+            >
+              {READINESS_BOARD.label} <ArrowUpRight aria-hidden="true" className="size-3.5" />
+            </a>{" "}
+            tracks which Zcash projects already know NU8. It is source-checked, not real sends.
+          </p>
+        )}
         <ul className="grid gap-4 md:grid-cols-2">
           {ROLES.map((r) => (
             <li key={r.id} id={r.id} className="flex flex-col rounded-2xl border border-line bg-surface p-6">

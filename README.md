@@ -8,12 +8,13 @@ A public registry of which Zcash services actually deliver shielded withdrawals,
 
 **Live now:** [canishield.vercel.app](https://canishield.vercel.app) · [2-min demo](https://youtu.be/dE29j72mCJM) · built for Colosseum's Crypto World's Fair (Zcash track). Two scanners (mainnet and testnet) run around the clock on Railway; the board runs on Vercel, and Postgres runs on Railway.
 
-**Results on the live board (mainnet, 7 of 41 services tested):**
+**Results on the live board (mainnet, 14 of 43 services tested, read 11 Dec 2026):**
 
-- Trust Wallet is the only on-chain result: a transparent payment at block 3,503,266 (2 Oct 2026), with the txid and a throwaway viewing key published. Shielded addresses were refused on a later form check. The on-chain result is older than 30 days, so the board marks it stale.
+- 7 services have a verified Ironwood result, each with a txid and viewing key: Cake Wallet, Edge, Gemini, Vizor, Zingo, ZKOOL and Zodl.
+- Trust Wallet is transparent only: a transparent payment at block 3,503,266 (2 Oct 2026), and shielded addresses were refused on a later form check. The on-chain result is older than 30 days, so the board marks it stale.
 - Binance, Bitget, Gate, KuCoin, MEXC and OKX refused a shielded-only address and a mixed address on a withdrawal form check (reviewed, with screenshots). A transparent address was accepted by the form and not submitted. None of those withdrawals is verified on-chain.
-- No service has a verified shielded withdrawal.
-- One deposit check: Binance credited a transparent TEX deposit from Zodl on 7 Nov 2026. That is a deposit, not a shielded withdrawal.
+- Deposit checks: Binance credited a transparent TEX deposit from Zodl on 7 Nov 2026, and Gemini credited a deposit to a unified address from Zodl on 24 Nov 2026. A deposit is not a shielded withdrawal.
+- Which wallets can pay a TEX (`tex1`) address: 29 wallets, source-checked by Cryppit on 11 Dec 2026 and shown on the board apart from the tested results (see Credits).
 
 The site also has a live exchange status page (`/status`, with an Atom feed at `/status/feed.xml`), an NU7 page, deposit checks, exit-outcome reports, a page per service, a JSON API (`/api/results.json` and `/api/services/<slug>`), and an embeddable card.
 
@@ -158,7 +159,7 @@ Files land in `web/public/service-icons/<slug>.png` or `.svg`. The script checks
 
 ## Credits
 
-Community research by orb ([X @ArtofOrb](https://x.com/ArtofOrb) · [zec-os.com](https://zec-os.com)): the wallet and exchange claims marked "per community research (orb)". Listings from the ZecHub Wiki (ZecHub contributors). See [docs/CREDITS.md](docs/CREDITS.md).
+Community research by orb ([X @ArtofOrb](https://x.com/ArtofOrb) · [zec-os.com](https://zec-os.com)): the wallet and exchange claims marked "per community research (orb)". TEX send research by Cryppit ([X @CryppitHQ](https://x.com/CryppitHQ)): the "Source-checked by Cryppit, 11 Dec 2026" table on the board ([docs/research/cryppit-tex-send-2026-12-11.md](docs/research/cryppit-tex-send-2026-12-11.md), CC BY 4.0). Listings from the ZecHub Wiki (ZecHub contributors). See [docs/CREDITS.md](docs/CREDITS.md).
 
 ## Author
 

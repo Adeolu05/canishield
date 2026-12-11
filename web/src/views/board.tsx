@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowDown, ArrowRight, BadgeCheck, Braces, Clock, FileText, KeyRound, ScanSearch, Send, Users } from "lucide-react";
+import { ArrowDown, ArrowRight, BadgeCheck, Braces, Clock, FileCode, FileText, KeyRound, ScanSearch, Send, Users } from "lucide-react";
 import type { AddressType, Pool, Report, Test } from "@zecproof/db";
 import type { Readiness } from "@/lib/evidence";
 import { LISTED_CLAIM, STALE_AFTER_DAYS, reportDate, testDate } from "@/lib/evidence";
@@ -33,6 +33,7 @@ import {
   type EvidenceKind,
 } from "@/lib/plain";
 import { ProofTrace } from "@/components/proof-trace";
+import { TexResearch } from "@/components/tex-research";
 import { ShareProof } from "@/components/share";
 import { ServiceIcon } from "@/components/service-icon";
 import { CyclingHeadline } from "@/components/cycling-headline";
@@ -381,6 +382,9 @@ function Legend() {
           <FileText aria-hidden="true" className="size-4 text-listed" /> unverified listing
         </li>
         <li className={item}>
+          <FileCode aria-hidden="true" className="size-4 text-listed" /> source-checked: read from code, not a send
+        </li>
+        <li className={item}>
           <Clock aria-hidden="true" className="size-4 text-stale" /> stale: older than {STALE_AFTER_DAYS} days
         </li>
         <li className="text-subtle">Hover or focus a tier icon for its date and review state.</li>
@@ -707,6 +711,9 @@ export async function BoardView({ network, dynamic = true }: { network: NetworkI
           rows={inactiveLast(untested)}
           note={network === "mainnet" && !testsOpen ? "Mainnet tests aren't open yet; the flow can be tried on testnet" : undefined}
         />
+
+        {/* Source checks, not sends: kept below every tested result and out of the counts. */}
+        {network === "mainnet" && <TexResearch />}
 
         <HowItWorks />
 
