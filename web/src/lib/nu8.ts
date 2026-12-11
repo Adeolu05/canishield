@@ -24,6 +24,13 @@ export const SOURCES = {
   pq: { label: "Post-Quantum Zcash documentation", href: "https://zcash.github.io/pqzcash/" },
 } as const;
 
+/**
+ * Cryppit's NU8 readiness board, linked from /nu8 until activation. Checked 11 Dec 2026:
+ * it uses branch ID 0x42E13092 and gives no Mainnet date or height ("Not set").
+ * Recheck both before keeping the link if the board changes.
+ */
+export const READINESS_BOARD = { label: "Cryppit's NU8 readiness board", href: "https://cryppit.github.io/nu8-readiness/" } as const;
+
 /** What the worker last stored for Mainnet: its tip and the pending upgrade its endpoint reported. */
 export interface Nu8Heartbeat {
   tip: number | null;

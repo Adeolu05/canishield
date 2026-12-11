@@ -84,6 +84,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               </a>
               . Read from official pages; not tested by {BRAND.compact}.
             </p>
+            <p>
+              The tex1 table marked &ldquo;Source-checked by Cryppit&rdquo;:{" "}
+              <a href="https://x.com/CryppitHQ" className="underline underline-offset-2 hover:text-foreground" rel="noreferrer" target="_blank">
+                research by Cryppit
+              </a>
+              , under CC BY 4.0. Read from wallet code; not tested by {BRAND.compact}.
+            </p>
             <p>{BRAND.name} is independent and not affiliated with the services listed. Names and logos belong to their owners.</p>
             <p>
               Built by David Peluola ·{" "}
