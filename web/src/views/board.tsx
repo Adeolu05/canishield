@@ -497,7 +497,7 @@ export async function BoardView({ network, dynamic = true }: { network: NetworkI
         checked: status.checked,
         bothWays:
           deposit && isBothWays(readiness, deposit.credited)
-            ? `${service.name}: a shielded withdrawal is verified on-chain, and a deposit from a shielded wallet was credited (${deposit.title.toLowerCase()}).`
+            ? `${service.name}: a shielded withdrawal is verified on-chain, and a deposit from a shielded wallet was credited. ${deposit.title}.`
             : undefined,
       });
     } else {
