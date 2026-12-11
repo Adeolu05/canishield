@@ -5,6 +5,7 @@ import { canCreateTests } from "@/lib/network";
 import { NU8_BRANCH_ID, NU8_MAINNET_HEIGHT, NU8_MAINNET_MIN_PROTOCOL, NU8_TESTNET_HEIGHT, SOURCES, SPACING_S, formatRemaining, nu8State, type Nu8State } from "@/lib/nu8";
 import { getScannerHeartbeat } from "@/lib/queries";
 import { HalftoneBonsai } from "@/components/halftone-bonsai";
+import { LocalTime } from "@/components/local-time";
 
 // The serif accent from the share cards, so the page and its card match.
 const serif = localFont({ src: "../../assets/fonts/InstrumentSerif-Italic.ttf", style: "italic", weight: "400", display: "swap" });
@@ -28,6 +29,8 @@ function Cite({ sources }: { sources: Source[] }) {
   );
 }
 
+const Code = ({ children }: { children: React.ReactNode }) => <code className="font-mono text-[0.95em] text-foreground">{children}</code>;
+
 function Action({ href, children }: { href: string; children: React.ReactNode }) {
   const cls = "inline-flex items-center gap-1 text-sm font-medium text-accent-ink underline-offset-4 hover:underline";
   return href.startsWith("/") ? (
@@ -41,7 +44,18 @@ function Action({ href, children }: { href: string; children: React.ReactNode })
   );
 }
 
-const ROLES = [
+type Role = {
+  id: string;
+  icon: typeof Smartphone;
+  title: string;
+  urgent: boolean;
+  body: React.ReactNode[];
+  /** Left out where the only link would repeat the source below it. */
+  action?: { href: string; label: string };
+  sources: Source[];
+};
+
+const ROLES: Role[] = [
   {
     id: "wallet",
     icon: Smartphone,
@@ -63,7 +77,6 @@ const ROLES = [
       "From NU8, no new ZEC can enter the Sapling pool. Your Sapling funds stay fully spendable: you can send them to Ironwood, to a transparent address, or to another Sapling address.",
       "NU8 sets no date after which Sapling can't be spent. Moving to Ironwood when it suits you avoids a rush later.",
     ],
-    action: { href: SOURCES.zip219.href, label: "Read ZIP 219" },
     sources: [SOURCES.zip219],
   },
   {
@@ -84,10 +97,14 @@ const ROLES = [
     title: "I run a node, indexer or explorer",
     urgent: true,
     body: [
-      `Run a release built for NU8 before activation. On Mainnet, NU8 nodes advertise protocol version ${fmt(NU8_MAINNET_MIN_PROTOCOL)} or higher and disconnect older peers once NU8 is active.`,
-      `NU8 adds a new v7 transaction format. v5 and v6 transactions stay valid. The consensus branch ID is ${NU8_BRANCH_ID}.`,
+      <>
+        Run a release built for NU8 before activation. On Mainnet, NU8 nodes advertise protocol version <Code>{NU8_MAINNET_MIN_PROTOCOL}</Code> or higher
+        and disconnect older peers once NU8 is active.
+      </>,
+      <>
+        NU8 adds a new v7 transaction format. v5 and v6 transactions stay valid. The consensus branch ID is <Code>{NU8_BRANCH_ID}</Code>.
+      </>,
     ],
-    action: { href: SOURCES.zip280.href, label: "Read ZIP 280" },
     sources: [SOURCES.zip280],
   },
 ];
@@ -124,7 +141,7 @@ const CHANGES = [
 ];
 
 /** The hero's glass card: always dark, over the dot-matrix bonsai. */
-function Status({ state, remainingMs }: { state: Nu8State; remainingMs: number | null }) {
+function Status({ state, remainingMs, testnet, testnetRemainingMs }: Readings) {
   const badge =
     state.phase === "live"
       ? { text: "Live", cls: "bg-[#3ddc97] text-[#0b0a08]" }
@@ -152,7 +169,11 @@ function Status({ state, remainingMs }: { state: Nu8State; remainingMs: number |
             </div>
           </dl>
           <p className="mt-5 text-sm">
-            About <strong>{formatRemaining(remainingMs ?? 0)}</strong> at {SPACING_S} seconds per block.
+            About <strong>{formatRemaining(remainingMs ?? 0)}</strong> at {SPACING_S} seconds per block, around{" "}
+            <strong>
+              <LocalTime ms={state.etaMs} />
+            </strong>
+            .
           </p>
           <p className="mt-2 text-xs text-[#8f877a]">An estimate. The height is what&apos;s fixed; the time depends on how fast blocks arrive.</p>
         </>
@@ -178,7 +199,13 @@ function Status({ state, remainingMs }: { state: Nu8State; remainingMs: number |
             )}
             <div>
               <dt className="text-[#8f877a]">Testnet (its own chain)</dt>
-              <dd className="mt-1 font-mono tabular-nums">block {fmt(NU8_TESTNET_HEIGHT)}</dd>
+              <dd className="mt-1 font-mono tabular-nums">block {fmt(testnet.phase === "upcoming" || testnet.phase === "live" ? testnet.height : NU8_TESTNET_HEIGHT)}</dd>
+              {testnet.phase === "upcoming" && (
+                <dd className="mt-1 text-xs text-[#c9c1b3]">
+                  {fmt(testnet.blocksLeft)} blocks to go, about {formatRemaining(testnetRemainingMs ?? 0)}
+                </dd>
+              )}
+              {testnet.phase === "live" && <dd className="mt-1 text-xs text-[#3ddc97]">Live, {fmt(testnet.blocksSince)} blocks ago</dd>}
             </div>
           </dl>
         </>
@@ -187,29 +214,37 @@ function Status({ state, remainingMs }: { state: Nu8State; remainingMs: number |
   );
 }
 
-/** Reads the scanner's heartbeat. Never throws: a database problem shows "height not set". */
-async function readState(): Promise<{ state: Nu8State; remainingMs: number | null }> {
-  let state: Nu8State = { phase: "unknown" };
+type Readings = { state: Nu8State; remainingMs: number | null; testnet: Nu8State; testnetRemainingMs: number | null };
+
+/** One network's NU8 state from its scanner's heartbeat. Never throws: a database problem reads as "unknown". */
+async function readNetwork(network: "mainnet" | "testnet", knownHeight: number | null): Promise<Nu8State> {
   try {
-    const hb = await getScannerHeartbeat("mainnet");
-    state = nu8State(hb ? { tip: hb.tip, seenAt: hb.seenAt, upgradeName: hb.upgradeName, upgradeHeight: hb.upgradeHeight } : null, NU8_MAINNET_HEIGHT);
+    const hb = await getScannerHeartbeat(network);
+    return nu8State(hb ? { tip: hb.tip, seenAt: hb.seenAt, upgradeName: hb.upgradeName, upgradeHeight: hb.upgradeHeight } : null, knownHeight);
   } catch {
-    // fall through with "unknown"
+    return { phase: "unknown" };
   }
-  return { state, remainingMs: state.phase === "upcoming" ? state.etaMs - Date.now() : null };
+}
+
+async function readState(): Promise<Readings> {
+  const [state, testnet] = await Promise.all([readNetwork("mainnet", NU8_MAINNET_HEIGHT), readNetwork("testnet", NU8_TESTNET_HEIGHT)]);
+  const now = Date.now();
+  const left = (s: Nu8State) => (s.phase === "upcoming" ? s.etaMs - now : null);
+  return { state, remainingMs: left(state), testnet, testnetRemainingMs: left(testnet) };
 }
 
 export async function Nu8View() {
-  const { state, remainingMs } = await readState();
+  const readings = await readState();
+  const { state } = readings;
   const live = state.phase === "live";
   const testHref = canCreateTests("mainnet") ? "/test" : "/testnet/test";
 
   return (
     <div className="space-y-16">
-      <section className="relative isolate -mt-8 flex min-h-[680px] flex-col justify-center py-16 text-[#f3eee3] sm:-mt-10 lg:py-20">
+      <section className="relative isolate -mt-8 flex min-h-[680px] flex-col justify-center py-16 text-[#f3eee3] max-lg:pb-[min(88vw,500px)] sm:-mt-10 lg:py-20">
         <div aria-hidden="true" className="zp-bleed pointer-events-none inset-y-0 -z-10 overflow-hidden bg-[#0b0a08]">
           <HalftoneBonsai className="absolute inset-0 size-full" />
-          <div className="absolute inset-0 bg-[linear-gradient(90deg,#0b0a08_0%,rgba(11,10,8,0.8)_38%,rgba(11,10,8,0)_62%)] max-lg:bg-[linear-gradient(180deg,rgba(11,10,8,0.95)_0%,rgba(11,10,8,0.6)_55%,rgba(11,10,8,0.2)_100%)]" />
+          <div className="absolute inset-0 bg-[linear-gradient(90deg,#0b0a08_0%,rgba(11,10,8,0.8)_38%,rgba(11,10,8,0)_62%)] max-lg:bg-[linear-gradient(180deg,rgba(11,10,8,0.95)_0%,rgba(11,10,8,0.75)_45%,rgba(11,10,8,0)_75%)]" />
           <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-b from-transparent to-[#0b0a08]" />
         </div>
         <div className="max-w-2xl space-y-8">
@@ -242,7 +277,7 @@ export async function Nu8View() {
               Check a service <ArrowRight aria-hidden="true" className="size-4" />
             </Link>
           </div>
-          <Status state={state} remainingMs={remainingMs} />
+          <Status {...readings} />
           <p className="text-xs text-[#8f877a]">Every claim on this page links to its source. The NU8 ZIPs are still Drafts, so details can change.</p>
         </div>
       </section>
@@ -266,12 +301,12 @@ export async function Nu8View() {
               </div>
               <h3 className="mt-4 text-lg font-semibold">{r.title}</h3>
               <div className="mt-2 space-y-2 text-sm text-muted">
-                {r.body.map((p) => (
-                  <p key={p}>{p}</p>
+                {r.body.map((p, i) => (
+                  <p key={i}>{p}</p>
                 ))}
               </div>
               <div className="mt-auto pt-4">
-                <Action href={r.action.href}>{r.action.label}</Action>
+                {r.action && <Action href={r.action.href}>{r.action.label}</Action>}
                 <Cite sources={r.sources} />
               </div>
             </li>

@@ -1,17 +1,12 @@
 "use client";
 // A bonsai drawn in glowing dots, for the NU8 hero. Bonsai is NU8's post-quantum
 // signature scheme, and Zcash names its pools after trees (Sapling, Orchard, Ironwood).
-// The tree is painted once to a small offscreen canvas; every frame samples it on a
-// dot grid, so the dots shimmer and brighten near the pointer. Static when the user
-// prefers reduced motion, and paused while off screen.
+// The tree is painted once to a small offscreen canvas and sorted into a dot field
+// (lib/halftone.ts). The still ground grid is painted once per resize; each frame
+// copies it and draws only the dots that move, so the dots shimmer and brighten near
+// the pointer. Static when the user prefers reduced motion; the loop stops while off screen.
 import { useEffect, useRef } from "react";
-
-const CELL = 8; // px between dot centres, in CSS pixels
-
-function rnd(i: number) {
-  const x = Math.sin(i * 127.1 + 311.7) * 43758.5453;
-  return x - Math.floor(x);
-}
+import { CELL, buildField, drawFrame, paintGround, rnd, type Field } from "@/lib/halftone";
 
 /** Paints the tree into an offscreen canvas sized cols x rows (one pixel per dot). */
 function paintTree(cols: number, rows: number, wide: boolean) {
@@ -24,7 +19,8 @@ function paintTree(cols: number, rows: number, wide: boolean) {
   // Place the tree right of centre on wide screens, centred and lower on narrow ones.
   const cx = cols * (wide ? 0.74 : 0.5);
   const base = rows * (wide ? 0.9 : 0.97);
-  const s = Math.min(cols * (wide ? 0.4 : 0.95), rows * (wide ? 0.95 : 0.55)) / 100; // the tree is drawn on a 100-unit box
+  // the tree is drawn on a 100-unit box; on narrow screens it is capped to fit the space kept under the card
+  const s = (wide ? Math.min(cols * 0.4, rows * 0.95) : Math.min(cols * 0.95, rows * 0.55, 60)) / 100;
   const P = (x: number, y: number): [number, number] => [cx + x * s, base - y * s];
 
   // Pot and soil line.
@@ -81,6 +77,9 @@ function paintTree(cols: number, rows: number, wide: boolean) {
   return g.getImageData(0, 0, cols, rows).data;
 }
 
+/** Where the tree moves from beside the text to below it; matches the hero's lg breakpoint. */
+const WIDE = 1024;
+
 export function HalftoneBonsai({ className }: { className?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
 
@@ -90,81 +89,59 @@ export function HalftoneBonsai({ className }: { className?: string }) {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let cols = 0;
-    let rows = 0;
-    let map: Uint8ClampedArray | null = null;
+    const layer = document.createElement("canvas");
+    let field: Field | null = null;
+    let dpr = 1;
     let raf = 0;
     let visible = true;
     const pointer = { x: -9999, y: -9999 };
 
     const resize = () => {
       const r = canvas.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.round(r.width * dpr);
-      canvas.height = Math.round(r.height * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      cols = Math.ceil(r.width / CELL);
-      rows = Math.ceil(r.height / CELL);
-      map = paintTree(cols, rows, r.width >= 900);
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = layer.width = Math.round(r.width * dpr);
+      canvas.height = layer.height = Math.round(r.height * dpr);
+      const cols = Math.ceil(r.width / CELL);
+      const rows = Math.ceil(r.height / CELL);
+      field = buildField(paintTree(cols, rows, r.width >= WIDE), cols, rows);
+      const g = layer.getContext("2d");
+      if (!g) return;
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      paintGround(g, field);
     };
 
     const draw = (t: number) => {
-      if (!map) return;
-      const w = cols * CELL;
-      const h = rows * CELL;
-      ctx.clearRect(0, 0, w, h);
-      for (let y = 0; y < rows; y++) {
-        for (let x = 0; x < cols; x++) {
-          const i = (y * cols + x) * 4;
-          const trunk = map[i] / 255;
-          const leaf = map[i + 1] / 255;
-          const px = x * CELL + CELL / 2;
-          const py = y * CELL + CELL / 2;
-          const d = Math.hypot(px - pointer.x, py - pointer.y);
-          const near = d < 160 ? (1 - d / 160) ** 2 : 0;
-          const shimmer = still ? 1 : 0.78 + 0.22 * Math.sin(t * 0.0016 + rnd(i) * 6.28);
-          let a = 0;
-          let r = 0;
-          let col = "";
-          if (leaf > 0.04) {
-            a = Math.min(1, leaf * 1.15) * shimmer;
-            r = 0.9 + leaf * 2.4;
-            // gold foliage, with a few green dots: Ironwood keeps growing
-            col = rnd(i + 1) > 0.93 ? "61,220,151" : "244,183,40";
-          } else if (trunk > 0.04) {
-            a = trunk * 0.85 * shimmer;
-            r = 0.9 + trunk * 1.9;
-            col = "196,140,60";
-          } else {
-            // the faint ground grid everywhere else
-            a = 0.07 + (rnd(i + 2) > 0.985 ? 0.25 * (still ? 1 : 0.5 + 0.5 * Math.sin(t * 0.002 + rnd(i) * 9)) : 0);
-            r = 0.75;
-            col = "243,238,227";
-          }
-          a = Math.min(1, a + near * 0.6);
-          r += near * 1.4;
-          if (a < 0.03) continue;
-          ctx.fillStyle = `rgba(${col},${a})`;
-          ctx.fillRect(px - r, py - r, r * 2, r * 2);
-        }
-      }
+      if (!field) return;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(layer, 0, 0);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawFrame(ctx, field, t, pointer, still);
     };
 
     const loop = (t: number) => {
-      if (visible) draw(t);
+      raf = 0;
+      if (!visible) return;
+      draw(t);
       raf = requestAnimationFrame(loop);
+    };
+    const start = () => {
+      if (!still && visible && !raf) raf = requestAnimationFrame(loop);
     };
 
     resize();
     if (still) draw(0);
-    else raf = requestAnimationFrame(loop);
+    else start();
 
     const ro = new ResizeObserver(() => {
       resize();
       if (still) draw(0);
     });
     ro.observe(canvas);
-    const io = new IntersectionObserver(([e]) => (visible = e.isIntersecting));
+    const io = new IntersectionObserver(([e]) => {
+      visible = e.isIntersecting;
+      start();
+    });
     io.observe(canvas);
     const onMove = (e: PointerEvent) => {
       const r = canvas.getBoundingClientRect();
