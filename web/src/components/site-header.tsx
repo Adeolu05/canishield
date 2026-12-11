@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useRef } from "react";
 import { Wordmark } from "./logo";
 import { BRAND } from "@/lib/brand";
 import { ScannerPill } from "./scanner-pill";
@@ -9,7 +10,7 @@ import { ThemeToggle } from "./theme-toggle";
 import { CommandPalette } from "./command-palette";
 
 // Board stays highlighted on mainnet service pages, Testnet on testnet ones.
-// Phones show the first two (Board, Status); NU7, Testnet and API stay in the command palette.
+// On phones the tabs scroll sideways, and the current one is scrolled into view.
 const NAV = [
   { href: "/", label: "Board", match: (p: string) => p === "/" || p.startsWith("/services/") },
   { href: "/status", label: "Status", match: (p: string) => p === "/status" },
@@ -21,13 +22,25 @@ const NAV = [
 
 export function SiteHeader({ mainnetTests }: { mainnetTests: boolean }) {
   const pathname = usePathname() ?? "/";
+  const nav = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = nav.current;
+    const active = el?.querySelector<HTMLElement>("[aria-current]");
+    if (!el || !active || el.scrollWidth <= el.clientWidth) return;
+    // only the nav scrolls, never the page
+    el.scrollLeft = active.offsetLeft - (el.clientWidth - active.offsetWidth) / 2;
+  }, [pathname]);
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-background/85 backdrop-blur supports-[backdrop-filter]:bg-background/70">
       <div className="mx-auto flex h-14 max-w-7xl items-center gap-4 px-4 sm:gap-8 sm:px-6">
-        <Link href="/" aria-label={`${BRAND.compact} home`} className="rounded-md">
+        <Link href="/" aria-label={`${BRAND.compact} home`} className="shrink-0 rounded-md">
           <Wordmark />
         </Link>
-        <nav aria-label="Main" className="flex items-center gap-1 text-sm max-sm:[&>a:nth-child(n+3)]:hidden">
+        <nav
+          ref={nav}
+          aria-label="Main"
+          className="flex min-w-0 items-center gap-1 text-sm max-sm:flex-1 max-sm:overflow-x-auto max-sm:pr-8 max-sm:[mask-image:linear-gradient(90deg,#000_80%,transparent)] max-sm:[scrollbar-width:none] max-sm:[&::-webkit-scrollbar]:hidden"
+        >
           {NAV.map((item) => {
             const active = item.match(pathname);
             return (
@@ -35,17 +48,18 @@ export function SiteHeader({ mainnetTests }: { mainnetTests: boolean }) {
                 key={item.href}
                 href={item.href}
                 aria-current={active ? (pathname === item.href ? "page" : "true") : undefined}
-                className={`relative rounded-md px-2 py-1 transition-colors duration-150 ${
-                  active ? "text-foreground" : "text-muted hover:text-foreground"
+                className={`relative shrink-0 whitespace-nowrap rounded-md px-2 py-1 transition-colors duration-150 ${
+                  active ? "text-foreground max-sm:bg-surface-2" : "text-muted hover:text-foreground"
                 }`}
               >
                 {item.label}
-                {active && <span aria-hidden="true" className="absolute inset-x-2 -bottom-[15px] h-0.5 rounded-full bg-accent" />}
+                {/* the scrolling nav on phones would clip this line, so phones mark the tab with a fill instead */}
+                {active && <span aria-hidden="true" className="absolute inset-x-2 -bottom-[15px] h-0.5 rounded-full bg-accent max-sm:hidden" />}
               </Link>
             );
           })}
         </nav>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex shrink-0 items-center gap-2">
           <ScannerPill />
           <CommandPalette mainnetTests={mainnetTests} />
           <ThemeToggle />
