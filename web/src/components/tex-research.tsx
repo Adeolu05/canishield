@@ -1,13 +1,14 @@
 // Cryppit's TEX table on the board. Every row is a source check (code or release
 // notes), not a send, so it uses the dashed "someone else's claim" style and never
 // the Verified badges, and it sits apart from the tested matrix.
-import { ArrowUpRight, FileCode } from "lucide-react";
+import { ArrowUpRight, CircleCheck, CircleHelp, CircleX, FileCode, type LucideIcon } from "lucide-react";
 import { TEX_RESEARCH, TEX_ROWS, type TexResult, type TexRow } from "@/lib/tex-research";
 
-const GROUPS: { result: TexResult; title: string }[] = [
-  { result: "pays", title: "Code pays a tex1 address" },
-  { result: "partly", title: "Partly, or not confirmed" },
-  { result: "refuses", title: "Refuses a tex1 address" },
+// Icons tell the groups apart at a glance; the colour stays the "claim" colour, because nobody sent funds.
+const GROUPS: { result: TexResult; title: string; Icon: LucideIcon }[] = [
+  { result: "pays", title: "Code pays a tex1 address", Icon: CircleCheck },
+  { result: "partly", title: "Partly, or not confirmed", Icon: CircleHelp },
+  { result: "refuses", title: "Refuses a tex1 address", Icon: CircleX },
 ];
 
 const ext = { target: "_blank", rel: "noopener noreferrer" } as const;
@@ -29,17 +30,18 @@ function Note({ text }: { text: string }) {
   );
 }
 
+/** A compact tile: name and kind, the source link, and the reader's note one tap away. */
 function Row({ r }: { r: TexRow }) {
   return (
-    <li className="space-y-1 px-4 py-3">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <p className="min-w-0">
+    <li className="rounded-lg border border-line bg-surface px-3 py-2.5">
+      <div className="flex items-baseline justify-between gap-3">
+        <p className="min-w-0 truncate">
           <span className="font-medium">{r.name}</span> <span className="text-xs text-subtle">{r.kind}</span>
         </p>
         <a
           href={r.source.url}
           {...ext}
-          className="inline-flex shrink-0 items-center gap-1 text-xs text-muted underline-offset-4 hover:text-foreground hover:underline"
+          className="inline-flex shrink-0 items-center gap-0.5 text-xs text-muted underline-offset-4 hover:text-foreground hover:underline"
         >
           {r.source.label}
           <span className="sr-only"> for {r.name} (opens GitHub)</span>
@@ -48,7 +50,7 @@ function Row({ r }: { r: TexRow }) {
       </div>
       <details className="text-sm text-muted">
         <summary className="w-fit cursor-pointer text-xs text-subtle hover:text-foreground">Note</summary>
-        <p className="mt-1 max-w-[75ch] text-pretty">
+        <p className="mt-1 text-pretty text-[13px] leading-5">
           <Note text={r.note} />
         </p>
       </details>
@@ -73,16 +75,27 @@ export function TexResearch() {
         wallet&apos;s code or release notes. Nobody sent funds and Can I Shield has not tested these rows, so they are kept apart from
         the results above and never change a service&apos;s readiness.
       </p>
-      <div className="space-y-4 rounded-xl border border-dashed border-line-strong p-2 sm:p-3">
-        {GROUPS.map((g) => {
-          const rows = TEX_ROWS.filter((r) => r.result === g.result);
+      {/* Counts first, so the answer reads before the detail. */}
+      <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+        {GROUPS.map(({ result, title, Icon }) => (
+          <li key={result} className="inline-flex items-center gap-2">
+            <Icon aria-hidden="true" className="size-4 text-listed" />
+            <span className="text-muted">{title}</span>
+            <span className="font-semibold tabular-nums">{TEX_ROWS.filter((r) => r.result === result).length}</span>
+          </li>
+        ))}
+      </ul>
+      <div className="space-y-5 rounded-xl border border-dashed border-line-strong bg-listed-soft/40 p-3 sm:p-4">
+        {GROUPS.map(({ result, title, Icon }) => {
+          const rows = TEX_ROWS.filter((r) => r.result === result);
           if (rows.length === 0) return null;
           return (
-            <div key={g.result}>
-              <h3 className="px-4 pt-2 text-sm font-semibold text-listed">
-                {g.title} <span className="font-normal text-subtle tabular-nums">· {rows.length}</span>
+            <div key={result} className="space-y-2">
+              <h3 className="flex items-center gap-1.5 text-sm font-semibold text-listed">
+                <Icon aria-hidden="true" className="size-4" />
+                {title} <span className="font-normal text-subtle tabular-nums">· {rows.length}</span>
               </h3>
-              <ul className="divide-y divide-line">
+              <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                 {rows.map((r) => (
                   <Row key={r.name} r={r} />
                 ))}

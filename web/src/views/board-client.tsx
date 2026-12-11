@@ -4,14 +4,15 @@
 // so the server can render everything else and pass it in only as `children`.
 import Link from "next/link";
 import { createContext, useContext, useDeferredValue, useState, type ReactNode } from "react";
-import { ArrowRight, BadgeCheck, Ban, Clock, FileSearch, FileText, Lock, Search, Users, X } from "lucide-react";
+import { ArrowLeftRight, ArrowRight, BadgeCheck, Ban, ChevronDown, CircleDashed, Clock, FileSearch, FileText, Lock, Search, Users, X } from "lucide-react";
 import { ServiceIcon } from "@/components/service-icon";
 import type { AddressType } from "@zecproof/db";
 import { ADDRESS_TYPE_HINT, ADDRESS_TYPE_LABEL, ADDRESS_TYPE_TECHNICAL } from "@/lib/labels";
 import type { Readiness } from "@/lib/evidence";
 import type { ClaimLine } from "@/lib/research";
-import { READINESS_ORDER, READINESS_VISUAL, type CellView, type IconKey, type Tone } from "@/lib/present";
-import { StatusIcon, StatusLabel, TONE_TEXT } from "@/components/status";
+import { READINESS_VISUAL, type CellView, type IconKey, type Tone } from "@/lib/present";
+import { groupTested, type TestedGroup } from "@/lib/board-order";
+import { StatusIcon, StatusLabel, TONE_SOFT } from "@/components/status";
 
 /** The newest published deposit check for a service (board column "Shielded deposit"). */
 export interface DepositCellView {
@@ -22,6 +23,8 @@ export interface DepositCellView {
   detail: string;
   /** Tooltip: tier, wallet and date. */
   title: string;
+  /** The deposit was credited. */
+  credited: boolean;
 }
 
 export interface TestedRowView {
@@ -35,6 +38,8 @@ export interface TestedRowView {
   deposit?: DepositCellView;
   /** Wallets, hardware wallets and faucets: deposits don't apply (receiving is what withdrawal tests cover). */
   depositNotApplicable?: boolean;
+  /** Set when a shielded withdrawal is verified and a deposit from a shielded wallet was credited: what the badge says, in full. */
+  bothWays?: string;
   /** One plain sentence, plus when it was last checked. */
   summary: string;
   checked: string;
@@ -141,39 +146,34 @@ function TierMark({ cell }: { cell: CellView }) {
   );
 }
 
-/** One primary line (icon + label + tier mark); a muted date only for verified and reported results. */
+/** "Not tested yet" as a quiet icon: the word repeated in every cell drowned out the results. */
+function Empty({ label }: { label: string }) {
+  return (
+    <span role="img" aria-label={label} title={label} className="inline-flex text-line-strong">
+      <CircleDashed aria-hidden="true" className="size-4" />
+    </span>
+  );
+}
+
+/** One line: status, tier mark, and a muted date for verified and reported results. */
 function Cell({ cell }: { cell: CellView }) {
-  if (cell.tier === "none") {
-    return <StatusLabel icon="circle-dashed" tone="neutral" label="Untested" className="font-normal" />;
-  }
+  if (cell.tier === "none") return <Empty label="Untested" />;
   const dated = cell.tier !== "listing";
   return (
-    <div>
-      <div className="flex items-center gap-2">
-        <StatusLabel icon={cell.icon} tone={cell.tone} label={cell.label} />
-        <TierMark cell={cell} />
-      </div>
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+      <StatusLabel icon={cell.icon} tone={cell.tone} label={cell.label} />
+      <TierMark cell={cell} />
       {dated && (
-        <div className="mt-1 flex items-center gap-2 pl-6 text-xs text-subtle tabular-nums">
+        <span className="inline-flex items-center gap-1.5 text-xs text-subtle tabular-nums">
           <time dateTime={cell.dateIso}>{cell.dateLabel?.replace(/^(Verified|Reported) /, "")}</time>
           {cell.stale && (
             <span className="inline-flex items-center gap-1 text-stale">
               <Clock aria-hidden="true" className="size-3" /> Stale
             </span>
           )}
-        </div>
+        </span>
       )}
     </div>
-  );
-}
-
-function ReadinessTag({ readiness }: { readiness: Readiness }) {
-  const v = READINESS_VISUAL[readiness];
-  return (
-    <span className={`inline-flex items-center gap-1 text-xs ${TONE_TEXT[v.tone]}`}>
-      <StatusIcon icon={v.icon} className="size-3.5" />
-      {v.label}
-    </span>
   );
 }
 
@@ -187,8 +187,14 @@ const COLUMNS: { type: AddressType; label: string; technical: string; hint: stri
 }));
 
 function DepositCell({ cell, notApplicable }: { cell?: DepositCellView; notApplicable?: boolean }) {
-  if (notApplicable) return <span className="text-xs text-subtle">Not applicable</span>;
-  if (!cell) return <StatusLabel icon="circle-dashed" tone="neutral" label="Untested" className="font-normal" />;
+  if (notApplicable)
+    return (
+      <span className="text-xs text-subtle" title="Deposit checks are for services that take deposits, like exchanges">
+        <span aria-hidden="true">n/a</span>
+        <span className="sr-only">Not applicable</span>
+      </span>
+    );
+  if (!cell) return <Empty label="Untested" />;
   return (
     <div title={cell.title}>
       <div className="flex items-center gap-2">
@@ -197,23 +203,59 @@ function DepositCell({ cell, notApplicable }: { cell?: DepositCellView; notAppli
           <Lock aria-hidden="true" className="size-3.5" />
         </span>
       </div>
-      <div className="mt-1 pl-6 text-xs text-subtle">{cell.detail}</div>
+      <div className="mt-0.5 text-xs text-subtle">{cell.detail}</div>
     </div>
+  );
+}
+
+/** Pinned first in its group: a verified shielded withdrawal and a credited deposit from a shielded wallet. */
+function BothWays({ title }: { title: string }) {
+  return (
+    <span
+      title={title}
+      className="inline-flex items-center gap-1 rounded-full bg-ok-soft px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-ok"
+    >
+      <ArrowLeftRight aria-hidden="true" className="size-3" />
+      Both ways
+      <span className="sr-only">: {title}</span>
+    </span>
+  );
+}
+
+const checkedShort = (s: string) => s.replace(/^Last checked /, "Checked ").replace(/\.$/, "");
+
+type Group = TestedGroup<TestedRowView>;
+
+function GroupHeading({ g, as: Tag = "div" }: { g: Group; as?: "div" | "span" }) {
+  const v = READINESS_VISUAL[g.readiness];
+  return (
+    <Tag className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-sm font-semibold ${TONE_SOFT[v.tone]}`}>
+        <StatusIcon icon={v.icon} className="size-4" />
+        {v.label}
+        <span className="font-normal tabular-nums opacity-80">· {g.rows.length}</span>
+      </span>
+      {/* Every row in a group shares this sentence, so it is said once here. */}
+      <span className="text-xs font-normal leading-5 text-muted">{g.rows[0].summary}</span>
+    </Tag>
   );
 }
 
 export function TestedMatrix({ rows, showDeposit = false }: { rows: TestedRowView[]; showDeposit?: boolean }) {
   const { q, matches } = useMatcher();
-  const rank = (r: Readiness) => READINESS_ORDER.indexOf(r);
-  const shown = rows.filter(matches).sort((a, b) => rank(a.readiness) - rank(b.readiness) || a.name.localeCompare(b.name));
+  const shown = rows.filter(matches);
+  const groups = groupTested(shown);
+  const span = COLUMNS.length + 1 + (showDeposit ? 1 : 0);
 
   return (
     <section aria-labelledby="tested-title" className="space-y-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="tested-title" className="text-lg font-semibold tracking-tight">
+        <h2 id="tested-title" className="scroll-mt-20 text-lg font-semibold tracking-tight">
           Tested <span className="font-normal text-subtle tabular-nums">· {shown.length}</span>
         </h2>
-        <p className="text-xs text-subtle">On-chain verified results and community reports</p>
+        <p className="flex items-center gap-1.5 text-xs text-subtle">
+          <CircleDashed aria-hidden="true" className="size-3.5 text-line-strong" /> means not tested yet
+        </p>
       </div>
       {shown.length === 0 ? (
         <p className="max-w-none rounded-xl border border-dashed border-line-strong px-6 py-8 text-center text-sm text-muted">
@@ -221,11 +263,11 @@ export function TestedMatrix({ rows, showDeposit = false }: { rows: TestedRowVie
         </p>
       ) : (
         <>
-          {/* Wide screens: the page scrolls; the header row sticks under the site header. */}
+          {/* Wide screens: one table, a band per outcome; the header row sticks under the site header. */}
           <table className="hidden w-full border-separate border-spacing-0 rounded-xl border border-line bg-surface text-left text-sm shadow-card lg:table">
             <thead>
               <tr>
-                <th scope="col" className="sticky top-14 z-20 w-[28%] rounded-tl-xl border-b border-line bg-surface-2 px-4 py-2 text-xs font-medium text-muted">
+                <th scope="col" className="sticky top-14 z-20 w-[24%] rounded-tl-xl border-b border-line bg-surface-2 px-4 py-2 text-xs font-medium text-muted">
                   Service
                 </th>
                 {COLUMNS.map((c, i) => (
@@ -248,150 +290,207 @@ export function TestedMatrix({ rows, showDeposit = false }: { rows: TestedRowVie
                 )}
               </tr>
             </thead>
-            <tbody>
-              {shown.map((r) => (
-                <tr key={r.slug} className="group transition-colors duration-150 hover:bg-surface-2/60">
-                  <th scope="row" className="border-b border-line px-4 py-4 align-top font-normal group-last:border-b-0">
-                    <div className="flex items-center gap-2">
-                      <ServiceIcon slug={r.slug} name={r.name} />
-                      <Link href={r.href} className="font-medium underline-offset-4 hover:underline">
-                        {r.name}
-                      </Link>
-                    </div>
-                    <div className="mt-1 flex flex-wrap items-center gap-2 pl-7">
-                      <span className="text-xs capitalize text-subtle">{r.kind}</span>
-                      <ReadinessTag readiness={r.readiness} />
-                    </div>
-                    <p className="mt-2 max-w-sm text-xs leading-5 text-muted">{r.summary}</p>
-                    <p className="mt-1 pl-0 text-xs text-subtle">{r.checked}</p>
+            {groups.map((g, gi) => (
+              <tbody key={g.readiness}>
+                <tr>
+                  <th scope="colgroup" colSpan={span} className={`border-b border-line bg-surface px-4 pb-2 font-normal ${gi === 0 ? "pt-3" : "pt-5"}`}>
+                    <GroupHeading g={g} as="span" />
                   </th>
-                  {COLUMNS.map((c) => (
-                    <td key={c.type} className="border-b border-line px-4 py-4 align-top group-last:border-b-0">
-                      <Cell cell={r.cells[c.type]} />
-                    </td>
-                  ))}
-                  {showDeposit && (
-                    <td className="border-b border-l border-line px-4 py-4 align-top group-last:border-b-0">
-                      <DepositCell cell={r.deposit} notApplicable={r.depositNotApplicable} />
-                    </td>
-                  )}
                 </tr>
-              ))}
-            </tbody>
+                {g.rows.map((r) => (
+                  <tr key={r.slug} className="group transition-colors duration-150 hover:bg-surface-2/60">
+                    <th scope="row" className="border-b border-line px-4 py-3 align-top font-normal">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <ServiceIcon slug={r.slug} name={r.name} />
+                        <Link href={r.href} className="font-medium underline-offset-4 hover:underline">
+                          {r.name}
+                        </Link>
+                        {r.bothWays && <BothWays title={r.bothWays} />}
+                      </div>
+                      <div className="mt-0.5 pl-7 text-xs text-subtle">
+                        <span className="capitalize">{r.kind}</span> · {checkedShort(r.checked)}
+                      </div>
+                    </th>
+                    {COLUMNS.map((c) => (
+                      <td key={c.type} className="border-b border-line px-4 py-3 align-top">
+                        <Cell cell={r.cells[c.type]} />
+                      </td>
+                    ))}
+                    {showDeposit && (
+                      <td className="border-b border-l border-line px-4 py-3 align-top">
+                        <DepositCell cell={r.deposit} notApplicable={r.depositNotApplicable} />
+                      </td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            ))}
           </table>
 
-          {/* Narrow screens: one card per service. */}
-          <ul className="space-y-4 lg:hidden">
-            {shown.map((r) => (
-              <li key={r.slug} className="rounded-xl border border-line bg-surface p-4 shadow-card">
-                <div className="flex items-start justify-between gap-4">
-                  <div className="flex items-start gap-2">
-                    <ServiceIcon slug={r.slug} name={r.name} className="mt-0.5" />
-                    <div>
-                      <Link href={r.href} className="font-medium underline-offset-4 hover:underline">
-                        {r.name}
-                      </Link>
-                      <div className="text-xs capitalize text-subtle">{r.kind}</div>
-                    </div>
-                  </div>
-                  <ReadinessTag readiness={r.readiness} />
-                </div>
-                <p className="mt-2 text-xs leading-5 text-muted">{r.summary}</p>
-                <p className="mt-1 text-xs text-subtle">{r.checked}</p>
-                <dl className="mt-4 divide-y divide-line border-t border-line">
-                  {COLUMNS.map((c) => (
-                    <div key={c.type} className="grid grid-cols-[9.5rem_1fr] gap-4 py-2">
-                      <dt className="pt-0.5 text-xs text-muted" title={c.hint}>
-                        <span className="block text-foreground">{c.label}</span>
-                        <span className="mt-0.5 block text-subtle">{c.technical}</span>
-                      </dt>
-                      <dd>
-                        <Cell cell={r.cells[c.type]} />
-                      </dd>
-                    </div>
+          {/* Narrow screens: a heading per outcome, then a compact card per service. */}
+          <div className="space-y-6 lg:hidden">
+            {groups.map((g) => (
+              <div key={g.readiness} className="space-y-3">
+                <GroupHeading g={g} />
+                <ul className="space-y-3">
+                  {g.rows.map((r) => (
+                    <li key={r.slug} className={`rounded-xl border bg-surface p-4 shadow-card ${r.bothWays ? "border-ok/40" : "border-line"}`}>
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex min-w-0 items-start gap-2">
+                          <ServiceIcon slug={r.slug} name={r.name} className="mt-0.5" />
+                          <div className="min-w-0">
+                            <Link href={r.href} className="font-medium underline-offset-4 hover:underline">
+                              {r.name}
+                            </Link>
+                            <div className="text-xs text-subtle">
+                              <span className="capitalize">{r.kind}</span> · {checkedShort(r.checked)}
+                            </div>
+                          </div>
+                        </div>
+                        {r.bothWays && <BothWays title={r.bothWays} />}
+                      </div>
+                      <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-line pt-3">
+                        {COLUMNS.map((c) => (
+                          <div key={c.type} className="min-w-0">
+                            <dt className="text-[11px] text-subtle" title={c.hint}>
+                              {c.label}
+                            </dt>
+                            <dd className="mt-0.5 text-sm">
+                              <Cell cell={r.cells[c.type]} />
+                            </dd>
+                          </div>
+                        ))}
+                        {showDeposit && !r.depositNotApplicable && (
+                          <div className="min-w-0">
+                            <dt className="text-[11px] text-subtle">Shielded deposit</dt>
+                            <dd className="mt-0.5 text-sm">
+                              <DepositCell cell={r.deposit} />
+                            </dd>
+                          </div>
+                        )}
+                      </dl>
+                    </li>
                   ))}
-                  {showDeposit && (
-                    <div className="grid grid-cols-[9.5rem_1fr] gap-4 py-2">
-                      <dt className="pt-0.5 text-xs text-muted">
-                        <span className="block text-foreground">Shielded deposit</span>
-                        <span className="mt-0.5 block text-subtle">From a shielded wallet</span>
-                      </dt>
-                      <dd>
-                        <DepositCell cell={r.deposit} notApplicable={r.depositNotApplicable} />
-                      </dd>
-                    </div>
-                  )}
-                </dl>
-              </li>
+                </ul>
+              </div>
             ))}
-          </ul>
+          </div>
         </>
       )}
     </section>
   );
 }
 
+const KIND_LABEL: Record<string, string> = {
+  exchange: "Exchanges",
+  wallet: "Wallets",
+  swap: "Swaps",
+  hardware: "Hardware",
+  faucet: "Faucets",
+  other: "Other",
+};
+const FIRST = 9;
+
 export function UntestedList({ rows, note }: { rows: UntestedRowView[]; note?: string }) {
   const { q, matches } = useMatcher();
-  const shown = rows.filter(matches);
+  const [kind, setKind] = useState<string | null>(null);
+  const [all, setAll] = useState(false);
+  const searched = rows.filter(matches);
+  const kinds = [...new Set(rows.map((r) => r.kind))].sort((a, b) => Object.keys(KIND_LABEL).indexOf(a) - Object.keys(KIND_LABEL).indexOf(b));
+  const filtered = kind ? searched.filter((r) => r.kind === kind) : searched;
+  // A search or a filter already narrows the list, so show every match.
+  const capped = !all && !q && !kind && filtered.length > FIRST;
+  const shown = capped ? filtered.slice(0, FIRST) : filtered;
+
+  const chip = (active: boolean) =>
+    `inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors duration-150 ${
+      active ? "border-foreground bg-foreground text-background" : "border-line-strong bg-surface text-muted hover:border-muted hover:text-foreground"
+    }`;
+
   return (
     <section aria-labelledby="untested-title" className="space-y-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="untested-title" className="text-lg font-semibold tracking-tight">
-          Not yet tested <span className="font-normal text-subtle tabular-nums">· {shown.length}</span>
+        <h2 id="untested-title" className="scroll-mt-20 text-lg font-semibold tracking-tight">
+          Not yet tested <span className="font-normal text-subtle tabular-nums">· {filtered.length}</span>
         </h2>
         <p className="text-xs text-subtle">{note ?? "Listings and research are other people's claims; a test turns them into evidence"}</p>
       </div>
+      {kinds.length > 1 && (
+        <div role="group" aria-label="Filter by kind" className="flex flex-wrap gap-2">
+          <button type="button" aria-pressed={kind === null} onClick={() => setKind(null)} className={chip(kind === null)}>
+            All <span className="tabular-nums opacity-70">{searched.length}</span>
+          </button>
+          {kinds.map((k) => (
+            <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(kind === k ? null : k)} className={chip(kind === k)}>
+              {KIND_LABEL[k] ?? k} <span className="tabular-nums opacity-70">{searched.filter((r) => r.kind === k).length}</span>
+            </button>
+          ))}
+        </div>
+      )}
       {shown.length === 0 ? (
         <p className="max-w-none rounded-xl border border-dashed border-line-strong px-6 py-8 text-center text-sm text-muted">
-          {q ? `No untested service matches “${q}”.` : "Every service on this board has been tested."}
+          {q ? `No untested service matches “${q}”.` : kind ? "No untested service of this kind." : "Every service on this board has been tested."}
         </p>
       ) : (
-        <ul className="divide-y divide-line rounded-xl border border-line bg-surface shadow-card">
-          {shown.map((r) => (
-            <li key={r.slug} className="space-y-2 px-4 py-4 transition-colors duration-150 hover:bg-surface-2/60">
-              <div className="flex flex-wrap items-center justify-between gap-3">
+        <>
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {shown.map((r) => (
+              <li
+                key={r.slug}
+                className={`flex flex-col rounded-xl border border-line bg-surface p-4 shadow-card transition-colors duration-150 hover:border-line-strong ${r.inactive ? "opacity-70" : ""}`}
+              >
                 <div className="flex items-center gap-2">
                   <ServiceIcon slug={r.slug} name={r.name} />
-                  <Link href={r.href} className="font-medium underline-offset-4 hover:underline">
+                  <Link href={r.href} className="min-w-0 truncate font-medium underline-offset-4 hover:underline">
                     {r.name}
                   </Link>
-                  <span className="text-xs capitalize text-subtle">{r.kind}</span>
+                  <span className="ml-auto shrink-0 text-xs capitalize text-subtle">{r.kind}</span>
                 </div>
-                {r.testHref && (
-                  <Link
-                    href={r.testHref}
-                    className="inline-flex items-center gap-1 text-sm font-medium text-accent-ink underline-offset-4 transition-colors duration-150 hover:underline"
-                  >
-                    Help test this <ArrowRight aria-hidden="true" className="size-4" />
-                  </Link>
+                {r.claims.length ? (
+                  <ul className="mt-3 space-y-1.5 text-[13px] leading-5">
+                    {r.claims.map((c) => {
+                      const Icon = c.inactive ? Ban : c.kind === "research" ? FileSearch : FileText;
+                      return (
+                        <li key={`${c.kind}-${c.source}`} title={c.title} className={`flex items-start gap-2 ${c.inactive ? "text-muted" : "text-listed"}`}>
+                          <Icon aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
+                          <span>
+                            {c.label} <span className="text-subtle">· per {c.source}</span>
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                ) : (
+                  <p className="mt-3 flex items-center gap-2 text-[13px] text-subtle">
+                    <FileText aria-hidden="true" className="size-3.5 shrink-0" />
+                    Not in any listing or research
+                  </p>
                 )}
-              </div>
-              <p className="text-sm text-muted">{r.summary}</p>
-              <p className="text-xs text-subtle">{r.checked}</p>
-              {r.claims.length ? (
-                <ul className="space-y-1 text-sm">
-                  {r.claims.map((c) => {
-                    const Icon = c.inactive ? Ban : c.kind === "research" ? FileSearch : FileText;
-                    return (
-                      <li key={`${c.kind}-${c.source}`} title={c.title} className={`flex items-start gap-2 ${c.inactive ? "text-muted" : "text-listed"}`}>
-                        <Icon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-                        <span>
-                          {c.label} <span className="text-subtle">· per {c.source}</span>
-                        </span>
-                      </li>
-                    );
-                  })}
-                </ul>
-              ) : (
-                <p className="flex items-center gap-2 text-sm text-subtle">
-                  <FileText aria-hidden="true" className="size-4 shrink-0" />
-                  Not in any listing or research
-                </p>
-              )}
-            </li>
-          ))}
-        </ul>
+                <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3 text-xs">
+                  <span className="text-subtle">{r.checked.replace(/^Not checked by CanIShield\.\s*/, "").replace(/\.$/, "") || "No source yet"}</span>
+                  {r.testHref && (
+                    <Link
+                      href={r.testHref}
+                      className="inline-flex items-center gap-1 font-medium text-accent-ink underline-offset-4 hover:underline"
+                    >
+                      Help test <ArrowRight aria-hidden="true" className="size-3.5" />
+                      <span className="sr-only"> {r.name}</span>
+                    </Link>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+          {capped && (
+            <button
+              type="button"
+              onClick={() => setAll(true)}
+              className="mx-auto flex items-center gap-1.5 rounded-full border border-line-strong bg-surface px-4 py-2 text-sm font-medium transition-colors duration-150 hover:border-muted"
+            >
+              Show all {filtered.length} <ChevronDown aria-hidden="true" className="size-4" />
+            </button>
+          )}
+        </>
       )}
     </section>
   );
