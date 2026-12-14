@@ -1,17 +1,18 @@
 // NU8, the next network upgrade, and the facts the /nu8 page states. Every claim on
-// that page links to one of SOURCES; keep the two in step. Read 10 December 2026,
-// when ZIP 280 was still a Draft and the Mainnet height was not yet set.
+// that page links to one of SOURCES; keep the two in step. Read 14 December 2026:
+// ZIP 280 is still a Draft, and it set the Mainnet height on 13 December 2026
+// (zcash/zips commit 770ef54).
 
 /** Consensus branch ID (ZIP 280). */
 export const NU8_BRANCH_ID = "0x42E13092";
-/** Testnet activation height (ZIP 280). Mainnet: to be determined. */
+/** Testnet activation height (ZIP 280). */
 export const NU8_TESTNET_HEIGHT = 4_726_000;
 /**
- * Mainnet activation height, filled in here once ZIP 280 sets it, so the page stays
- * right after activation when endpoints stop reporting NU8 as pending. Until then
- * the height comes only from the scanner's endpoint.
+ * Mainnet activation height (ZIP 280, set 13 December 2026). The page counts down to it
+ * from the scanner's tip, and keeps it after activation, when endpoints stop reporting
+ * NU8 as pending. A height the scanner's endpoint reports for NU8 still wins.
  */
-export const NU8_MAINNET_HEIGHT: number | null = null;
+export const NU8_MAINNET_HEIGHT: number = 3_685_000;
 /** Minimum peer protocol version for Mainnet NU8 nodes (ZIP 280). */
 export const NU8_MAINNET_MIN_PROTOCOL = 170_210;
 /** Block spacing since NU7 (ZIP 218). */
@@ -49,10 +50,9 @@ export type Nu8State =
 const isNu8 = (name: string | null) => !!name && /^nu\s*8$/i.test(name.trim());
 
 /**
- * Where Mainnet is relative to NU8. The height comes only from the scanner's endpoint
- * (GetLightdInfo's pending upgrade), never from this file, so the page can't show a
- * height nobody has set. `knownHeight` keeps the page right after activation, when
- * endpoints stop reporting NU8 as pending.
+ * Where a network is relative to NU8. The height comes from the scanner's endpoint
+ * (GetLightdInfo's pending upgrade) when it reports NU8, and otherwise from
+ * `knownHeight`, the ZIP 280 height the page passes in. With neither, it's unscheduled.
  */
 export function nu8State(hb: Nu8Heartbeat | null, knownHeight: number | null = null): Nu8State {
   const tip = hb?.tip;

@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { MARK_CHECK, MARK_SHIELD } from "./brand";
 import { BONSAI_DOTS } from "./bonsai-dots";
-import { NU8_TESTNET_HEIGHT, formatRemaining, type Nu8State } from "./nu8";
+import { NU8_MAINNET_HEIGHT, NU8_TESTNET_HEIGHT, formatRemaining, type Nu8State } from "./nu8";
 
 const W = 1200;
 const H = 630;
@@ -45,8 +45,8 @@ const CHANGES = [
 export async function nu8Card(state: Nu8State, remainingMs: number | null, etaMs: number | null) {
   const live = state.phase === "live";
   const upcoming = state.phase === "upcoming";
-  const big = upcoming ? fmt(state.blocksLeft) : live ? fmt(state.height) : "Soon";
-  const bigLabel = upcoming ? (state.blocksLeft === 1 ? "block to go" : "blocks to go") : live ? "activation block" : "Mainnet height not set yet";
+  const big = upcoming ? fmt(state.blocksLeft) : fmt(live ? state.height : NU8_MAINNET_HEIGHT);
+  const bigLabel = upcoming ? (state.blocksLeft === 1 ? "block to go" : "blocks to go") : live ? "activation block" : "Mainnet activation block";
   const detail = upcoming
     ? remainingMs !== null && remainingMs > 0 && etaMs
       ? `About ${formatRemaining(remainingMs)} · est. ${UTC_ETA.format(etaMs)} UTC`
