@@ -14,7 +14,7 @@ export default async function Image() {
     const hb = await getScannerHeartbeat("mainnet");
     state = nu8State(hb ? { tip: hb.tip, seenAt: hb.seenAt, upgradeName: hb.upgradeName, upgradeHeight: hb.upgradeHeight } : null, NU8_MAINNET_HEIGHT);
   } catch {
-    // a database problem draws the "height not set" card
+    // a database problem draws the card with the ZIP 280 height and no countdown
   }
   const etaMs = state.phase === "upcoming" ? state.etaMs : null;
   return nu8Card(state, etaMs !== null ? etaMs - Date.now() : null, etaMs);

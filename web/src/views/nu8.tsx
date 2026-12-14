@@ -147,7 +147,7 @@ function Status({ state, remainingMs, testnet, testnetRemainingMs }: Readings) {
       ? { text: "Live", cls: "bg-[#3ddc97] text-[#0b0a08]" }
       : state.phase === "upcoming"
         ? { text: "Counting down", cls: "bg-[#f4b728] text-[#0b0a08]" }
-        : { text: "Height not set", cls: "border border-[#f4b728]/60 text-[#f4b728]" };
+        : { text: "Height set", cls: "border border-[#f4b728]/60 text-[#f4b728]" };
   return (
     <div className="relative max-w-xl rounded-2xl border border-white/10 bg-[#16140f]/75 p-5 text-[#f3eee3] shadow-[0_40px_120px_-40px_rgba(0,0,0,0.9)] backdrop-blur-md sm:p-6">
       <div className="flex items-center gap-3">
@@ -186,9 +186,10 @@ function Status({ state, remainingMs, testnet, testnetRemainingMs }: Readings) {
         </>
       ) : (
         <>
-          <p className="mt-4 text-4xl font-semibold tracking-tight">Soon.</p>
+          <p className="mt-4 text-5xl font-semibold tabular-nums tracking-tight text-[#f4b728]">{fmt(NU8_MAINNET_HEIGHT)}</p>
+          <p className="mt-1 text-lg">Mainnet activation block</p>
           <p className="mt-3 text-sm text-[#c9c1b3]">
-            ZIP 280 lists the Mainnet activation height as still to be decided. This card starts counting down the moment the network reports one.
+            ZIP 280 sets this height. The countdown shows here once we can read the current Mainnet block again.
           </p>
           <dl className="mt-5 grid grid-cols-2 gap-4 border-t border-white/10 pt-4 text-sm">
             {state.phase === "unscheduled" && (
