@@ -1,11 +1,13 @@
 import Link from "next/link";
 import localFont from "next/font/local";
-import { Archive, ArrowDown, ArrowRight, ArrowUpRight, Building2, Clock, Server, Smartphone } from "lucide-react";
+import { Archive, ArrowDown, ArrowRight, ArrowUpRight, Building2, Clock, Server, Share2, Smartphone } from "lucide-react";
 import { canCreateTests } from "@/lib/network";
-import { NU8_BRANCH_ID, NU8_MAINNET_HEIGHT, NU8_MAINNET_MIN_PROTOCOL, NU8_TESTNET_HEIGHT, SOURCES, SPACING_S, formatRemaining, nu8State, READINESS_BOARD, type Nu8State } from "@/lib/nu8";
-import { getScannerHeartbeat } from "@/lib/queries";
+import { NU8_BRANCH_ID, NU8_MAINNET_HEIGHT, NU8_MAINNET_MIN_PROTOCOL, NU8_TESTNET_HEIGHT, SOURCES, SPACING_S, formatRemaining, nu8CardKey, nu8ShareText, READINESS_BOARD, type Nu8State } from "@/lib/nu8";
+import { readNu8 } from "@/lib/nu8-data";
+import { SITE_URL } from "@/lib/site";
 import { HalftoneBonsai } from "@/components/halftone-bonsai";
 import { LocalTime } from "@/components/local-time";
+import { Nu8Share } from "@/components/nu8-share";
 
 // The serif accent from the share cards, so the page and its card match.
 const serif = localFont({ src: "../../assets/fonts/InstrumentSerif-Italic.ttf", style: "italic", weight: "400", display: "swap" });
@@ -217,18 +219,8 @@ function Status({ state, remainingMs, testnet, testnetRemainingMs }: Readings) {
 
 type Readings = { state: Nu8State; remainingMs: number | null; testnet: Nu8State; testnetRemainingMs: number | null };
 
-/** One network's NU8 state from its scanner's heartbeat. Never throws: a database problem reads as "unknown". */
-async function readNetwork(network: "mainnet" | "testnet", knownHeight: number | null): Promise<Nu8State> {
-  try {
-    const hb = await getScannerHeartbeat(network);
-    return nu8State(hb ? { tip: hb.tip, seenAt: hb.seenAt, upgradeName: hb.upgradeName, upgradeHeight: hb.upgradeHeight } : null, knownHeight);
-  } catch {
-    return { phase: "unknown" };
-  }
-}
-
 async function readState(): Promise<Readings> {
-  const [state, testnet] = await Promise.all([readNetwork("mainnet", NU8_MAINNET_HEIGHT), readNetwork("testnet", NU8_TESTNET_HEIGHT)]);
+  const [state, testnet] = await Promise.all([readNu8("mainnet", NU8_MAINNET_HEIGHT), readNu8("testnet", NU8_TESTNET_HEIGHT)]);
   const now = Date.now();
   const left = (s: Nu8State) => (s.phase === "upcoming" ? s.etaMs - now : null);
   return { state, remainingMs: left(state), testnet, testnetRemainingMs: left(testnet) };
@@ -277,6 +269,9 @@ export async function Nu8View() {
             <Link href="/" className="inline-flex items-center gap-2 text-sm font-medium text-[#f3eee3] underline-offset-4 hover:underline">
               Check a service <ArrowRight aria-hidden="true" className="size-4" />
             </Link>
+            <a href="#share" className="inline-flex items-center gap-2 text-sm font-medium text-[#f3eee3] underline-offset-4 hover:underline">
+              Share the countdown <Share2 aria-hidden="true" className="size-4" />
+            </a>
           </div>
           <Status {...readings} />
           <p className="text-xs text-[#8f877a]">Every claim on this page links to its source. The NU8 ZIPs are still Drafts, so details can change.</p>
@@ -328,6 +323,8 @@ export async function Nu8View() {
           ))}
         </ul>
       </section>
+
+      <Nu8Share siteUrl={SITE_URL} cardKey={nu8CardKey(state)} text={nu8ShareText(state, readings.remainingMs)} />
 
       <section aria-labelledby="changes-title" className="zp-band space-y-6 py-12">
         <h2 id="changes-title" className="text-2xl font-semibold tracking-tight">

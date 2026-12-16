@@ -80,3 +80,31 @@ export function formatRemaining(ms: number): string {
   const rh = h - d * 24;
   return rh ? `${d} d ${rh} h` : `${d} d`;
 }
+
+/**
+ * The version key in /nu8 share-card and share-link URLs (`?b=`). X, WhatsApp and
+ * Telegram cache a link preview by URL, so a new key means a fresh card. It moves in
+ * steps, because each key makes the card route draw a new PNG: every 10 blocks while
+ * more than 100 are left, every block for the final approach, and every 100 blocks
+ * once NU8 is live.
+ */
+export function nu8CardKey(state: Nu8State): string {
+  if (state.phase === "upcoming") {
+    const left = state.blocksLeft > 100 ? Math.ceil(state.blocksLeft / 10) * 10 : state.blocksLeft;
+    return String(left);
+  }
+  if (state.phase === "live") return `live${Math.floor(state.blocksSince / 100) * 100}`;
+  return state.phase;
+}
+
+/** The text a share starts with. Short: the card and the link carry the rest. */
+export function nu8ShareText(state: Nu8State, remainingMs: number | null): string {
+  if (state.phase === "live") return "NU8 is live on Zcash. Sapling is closed to new deposits. Here's what to check:";
+  if (state.phase === "upcoming") {
+    if (remainingMs === null || remainingMs <= 0) return `Zcash NU8 activates any moment now, at block ${state.height.toLocaleString("en-US")}. Is your ZEC ready?`;
+    const blocks = `${state.blocksLeft.toLocaleString("en-US")} ${state.blocksLeft === 1 ? "block" : "blocks"} to go`;
+    const when = formatRemaining(remainingMs);
+    return `Zcash NU8 activates in ${when === "under a minute" ? when : `about ${when}`} (${blocks}). Is your ZEC ready?`;
+  }
+  return `Zcash NU8 activates at block ${NU8_MAINNET_HEIGHT.toLocaleString("en-US")}. Is your ZEC ready?`;
+}

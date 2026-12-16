@@ -7,14 +7,10 @@ import { ImageResponse } from "next/og";
 import { MARK_CHECK, MARK_SHIELD } from "./brand";
 import { NU7_HEIGHT, NU7_PLANNED_DATE, formatRemaining, nu7State, speedup } from "./nu7";
 import type { Nu7Snapshot } from "./nu7-data";
+import { CARD_FORMATS, type CardFormat } from "./card-formats";
 
-export const CARD_FORMATS = {
-  wide: { width: 1200, height: 630, label: "Wide", use: "X, LinkedIn, Facebook" },
-  square: { width: 1080, height: 1080, label: "Square", use: "Instagram feed" },
-  story: { width: 1080, height: 1920, label: "Story", use: "Instagram, WhatsApp status, TikTok" },
-} as const;
-export type CardFormat = keyof typeof CARD_FORMATS;
-export const isCardFormat = (f: string | null): f is CardFormat => !!f && f in CARD_FORMATS;
+// The shapes moved to card-formats.ts, shared with the NU8 cards.
+export { CARD_FORMATS, isCardFormat, type CardFormat } from "./card-formats";
 
 const BG = "#0b0a08";
 const GOLD = "#f4b728";
