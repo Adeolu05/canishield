@@ -38,6 +38,7 @@ import { ShareProof } from "@/components/share";
 import { ServiceIcon } from "@/components/service-icon";
 import { CyclingHeadline } from "@/components/cycling-headline";
 import { Term } from "@/components/term";
+import { ShieldField } from "@/components/shield-field";
 import { ScannerWord } from "@/components/scanner-word";
 import { CopyButton } from "@/components/copy-button";
 import { RelativeTime } from "@/components/live";
@@ -643,10 +644,10 @@ export async function BoardView({ network, dynamic = true }: { network: NetworkI
           </div>
         )}
         <section className="relative isolate grid gap-8 pt-2 lg:grid-cols-[minmax(0,1fr)_26rem] lg:items-center lg:gap-12">
-          {/* Full-bleed backdrop: a faint dot grid fading downward and, in dark mode on wide
+          {/* Full-bleed backdrop: the living gold dot field (ShieldField) and, in dark mode on wide
               screens, the gold glow behind the receipt. Decoration only; under everything. */}
-          <div aria-hidden="true" className="zp-bleed pointer-events-none -top-10 bottom-0 -z-10">
-            <div className="zp-dots absolute inset-0" />
+          <div aria-hidden="true" className="zp-bleed pointer-events-none -top-28 bottom-0 -z-10">
+            <ShieldField anchorId="latest-evidence" />
             <div className="zp-hero-glow absolute inset-0 hidden lg:block" />
           </div>
           <div className="space-y-8">
