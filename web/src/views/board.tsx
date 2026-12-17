@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowDown, ArrowRight, BadgeCheck, Braces, Clock, FileCode, FileText, KeyRound, ScanSearch, Send, Users } from "lucide-react";
+import { ArrowRight, BadgeCheck, Braces, Clock, FileCode, FileText, Users } from "lucide-react";
 import type { AddressType, Pool, Report, Test } from "@zecproof/db";
 import type { Readiness } from "@/lib/evidence";
 import { LISTED_CLAIM, STALE_AFTER_DAYS, reportDate, testDate } from "@/lib/evidence";
@@ -39,6 +39,7 @@ import { ServiceIcon } from "@/components/service-icon";
 import { CyclingHeadline } from "@/components/cycling-headline";
 import { Term } from "@/components/term";
 import { ShieldField } from "@/components/shield-field";
+import { NewHere, NewHereChip } from "@/components/new-here";
 import { ScannerWord } from "@/components/scanner-word";
 import { CopyButton } from "@/components/copy-button";
 import { RelativeTime } from "@/components/live";
@@ -54,6 +55,14 @@ const BAR_FILL: Record<Tone, string> = {
   listed: "bg-line-strong",
   neutral: "bg-line",
 };
+
+/** The readiness buckets in plain words, for the summary tiles. Same counts as the bar. */
+const PLAIN_GROUPS: { keys: Readiness[]; label: string; hint: string; tone: Tone; icon: "shield-check" | "eye" | "x-circle" | "circle-dashed" }[] = [
+  { keys: ["ironwood", "shielded_other"], label: "Sends privately", hint: "Withdraw straight to a shielded wallet.", tone: "ok", icon: "shield-check" },
+  { keys: ["transparent_only"], label: "Public only", hint: "Arrives in public view. Shield it after.", tone: "warn", icon: "eye" },
+  { keys: ["rejected"], label: "Refused", hint: "Rejected a shielded address.", tone: "bad", icon: "x-circle" },
+  { keys: ["untested"], label: "Not tested yet", hint: "No proof either way.", tone: "neutral", icon: "circle-dashed" },
+];
 
 function ReadinessBar({ counts, total, tested }: { counts: Record<Readiness, number>; total: number; tested: number }) {
   const shown = READINESS_ORDER.filter((k) => k !== "shielded_other" || counts[k] > 0);
@@ -80,20 +89,26 @@ function ReadinessBar({ counts, total, tested }: { counts: Record<Readiness, num
             />
           ))}
       </div>
-      <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
-        {shown.map((k) => (
-          <li key={k}>
-            {/* Each count jumps to its list. */}
-            <a
-              href={k === "untested" ? "#untested-title" : "#tested-title"}
-              className="inline-flex items-center gap-2 rounded-md underline-offset-4 transition-colors duration-150 hover:text-foreground hover:underline"
-            >
-              <StatusIcon icon={READINESS_VISUAL[k].icon} className={`size-4 ${TONE_TEXT[READINESS_VISUAL[k].tone]}`} />
-              <span className="text-muted">{READINESS_VISUAL[k].label}</span>
-              <span className="font-semibold tabular-nums">{counts[k]}</span>
-            </a>
-          </li>
-        ))}
+      {/* Plain summary first; the technical labels are under "What do these mean?". */}
+      <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {PLAIN_GROUPS.map((g) => {
+          const n = g.keys.reduce((sum, k) => sum + counts[k], 0);
+          return (
+            <li key={g.label}>
+              <a
+                href={g.keys.includes("untested") ? "#untested-title" : "#tested-title"}
+                className="flex h-full flex-col gap-1 rounded-xl border border-line bg-surface p-4 transition-colors duration-150 hover:border-line-strong"
+              >
+                <span className="flex items-center gap-2">
+                  <StatusIcon icon={g.icon} className={`size-4 ${TONE_TEXT[g.tone]}`} />
+                  <span className="text-sm font-medium">{g.label}</span>
+                  <span className="ml-auto text-xl font-semibold tabular-nums">{n}</span>
+                </span>
+                <span className="text-xs leading-5 text-subtle">{g.hint}</span>
+              </a>
+            </li>
+          );
+        })}
       </ul>
       <details className="group text-sm">
         <summary className="cursor-pointer text-xs font-medium text-subtle transition-colors duration-150 hover:text-foreground">
@@ -333,78 +348,6 @@ function Verdict({ name, pool }: { name: string; pool: Pool }) {
         <span className="text-foreground">{name}</span> {v.text}
       </span>
     </p>
-  );
-}
-
-const STEPS = [
-  {
-    icon: KeyRound,
-    title: "Fresh address",
-    body: "We derive a brand-new address of the type being tested, used once and never shown anywhere else.",
-  },
-  {
-    icon: Send,
-    title: "Service pays it",
-    body: "A tester withdraws a small amount from the service to that address, exactly as any user would.",
-  },
-  {
-    icon: ScanSearch,
-    title: "Scanner proves the pool",
-    body: "Our scanner finds the payment on-chain and records the pool it landed in, with a txid anyone can check.",
-  },
-];
-
-/** The method in one glance, right under the hero; the full version is further down. */
-function QuickSteps({ unit }: { unit: string }) {
-  const steps = [
-    { icon: Send, text: `A real ${unit} withdrawal goes to a fresh test address` },
-    { icon: ScanSearch, text: "Our scanner finds the payment on-chain" },
-    { icon: BadgeCheck, text: "We publish the receipt for anyone to check" },
-  ];
-  return (
-    <section aria-label="How it works in three steps" className="rounded-2xl border border-line bg-surface/60 px-4 py-4 sm:px-6">
-      <ol className="grid gap-3 sm:grid-cols-3 sm:gap-6">
-        {steps.map((s, i) => (
-          <li key={s.text} className="flex items-center gap-3 text-sm">
-            <span className="grid size-8 shrink-0 place-items-center rounded-full border border-line-strong font-mono text-xs font-semibold tabular-nums text-accent-ink">
-              {i + 1}
-            </span>
-            <s.icon aria-hidden="true" className="size-4 shrink-0 text-subtle" />
-            <span className="text-muted">{s.text}</span>
-          </li>
-        ))}
-      </ol>
-      <a href="#how-it-works" className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-accent-ink underline-offset-4 hover:underline">
-        The full method <ArrowDown aria-hidden="true" className="size-3.5" />
-      </a>
-    </section>
-  );
-}
-
-function HowItWorks() {
-  return (
-    <section id="how-it-works" aria-labelledby="how-title" className="zp-band space-y-6 py-12">
-      <div>
-        <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-accent-ink">Method</p>
-        <h2 id="how-title" className="mt-2 text-2xl font-semibold tracking-tight">
-          How verification works
-        </h2>
-      </div>
-      <ol className="grid gap-4 sm:grid-cols-3">
-        {STEPS.map((step, i) => (
-          <li key={step.title} className="rounded-2xl border border-line bg-surface p-6">
-            <div className="flex items-center gap-2">
-              <span className="grid size-8 place-items-center rounded-full border border-line-strong font-mono text-xs font-semibold tabular-nums text-accent-ink">
-                {i + 1}
-              </span>
-              <step.icon aria-hidden="true" className="size-4 text-subtle" />
-            </div>
-            <h3 className="mt-4 font-semibold">{step.title}</h3>
-            <p className="mt-2 text-sm text-muted">{step.body}</p>
-          </li>
-        ))}
-      </ol>
-    </section>
   );
 }
 
@@ -652,9 +595,12 @@ export async function BoardView({ network, dynamic = true }: { network: NetworkI
           </div>
           <div className="space-y-8">
             <div>
-              <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-accent-ink">
-                {network === "mainnet" ? "Independent Zcash privacy checks" : "Testnet · rehearsal board"}
-              </p>
+              <div className="flex min-h-8 flex-wrap items-center gap-x-4 gap-y-2">
+                <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-accent-ink">
+                  {network === "mainnet" ? "Independent Zcash privacy checks" : "Testnet · rehearsal board"}
+                </p>
+                {network === "mainnet" && <NewHereChip />}
+              </div>
               <div className="mt-3">
                 <CyclingHeadline unit={unit} names={headlineNames} />
               </div>
@@ -760,7 +706,7 @@ export async function BoardView({ network, dynamic = true }: { network: NetworkI
           </section>
         )}
 
-        <QuickSteps unit={unit} />
+        {network === "mainnet" && <NewHere unit={unit} />}
 
         <ReadinessBar counts={counts} total={total} tested={tested.length} />
 
@@ -775,8 +721,6 @@ export async function BoardView({ network, dynamic = true }: { network: NetworkI
 
         {/* Source checks, not sends: kept below every tested result and out of the counts. */}
         {network === "mainnet" && <TexResearch />}
-
-        <HowItWorks />
 
         <Legend />
 

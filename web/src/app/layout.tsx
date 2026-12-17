@@ -4,6 +4,7 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { InlineScript } from "@/components/inline-script";
 import { THEME_INIT_SCRIPT } from "@/components/theme-toggle";
+import { NEW_HERE_INIT_SCRIPT } from "@/components/new-here";
 import { SITE_URL } from "@/lib/site";
 import { BRAND, CONTACT } from "@/lib/brand";
 import { canCreateTests } from "@/lib/network";
@@ -64,6 +65,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         {/* Applies a saved light/dark choice before first paint (no flash). */}
         <InlineScript html={THEME_INIT_SCRIPT} />
+        {/* Hides the "New to Zcash?" chip before first paint for anyone who dismissed it. */}
+        <InlineScript html={NEW_HERE_INIT_SCRIPT} />
         {/* Tells search engines and AI what the site is and who runs it. Static data, "<" escaped as the Next.js guide advises. */}
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD).replace(/</g, "\\u003c") }} />
       </head>

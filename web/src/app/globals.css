@@ -376,3 +376,8 @@ body {
 .zp-field {
   mask-image: radial-gradient(ellipse 90% 100% at 68% 35%, black 35%, transparent 88%);
 }
+
+/* First-visit chip: hidden before first paint once dismissed (see new-here.tsx). */
+[data-newhere="seen"] .zp-newhere-chip {
+  display: none;
+}
