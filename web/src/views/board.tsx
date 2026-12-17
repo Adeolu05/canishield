@@ -38,6 +38,8 @@ import { ShareProof } from "@/components/share";
 import { ServiceIcon } from "@/components/service-icon";
 import { CyclingHeadline } from "@/components/cycling-headline";
 import { Term } from "@/components/term";
+import { upgradeSide } from "@/lib/upgrade";
+import { NU8_MAINNET_HEIGHT } from "@/lib/nu8";
 import { ShieldField } from "@/components/shield-field";
 import { NewHere, NewHereChip } from "@/components/new-here";
 import { ScannerWord } from "@/components/scanner-word";
@@ -431,6 +433,15 @@ function depositCells(deposits: PublishedDeposit[], now: Date): Map<string, Depo
   return out;
 }
 
+/** Mainnet only: which side of NU8 a service's on-chain payments landed on, and the latest block after it. */
+function nu8Of(network: NetworkId, ownTests: Test[]): TestedRowView["nu8"] {
+  if (network !== "mainnet") return undefined;
+  const side = upgradeSide(ownTests.map((t) => t.receivedHeight), NU8_MAINNET_HEIGHT);
+  if (!side) return undefined;
+  const after = ownTests.map((t) => t.receivedHeight ?? 0).filter((h) => h >= NU8_MAINNET_HEIGHT);
+  return { side, block: after.length ? Math.max(...after) : undefined };
+}
+
 export async function BoardView({ network, dynamic = true }: { network: NetworkId; dynamic?: boolean }) {
   // dynamic: false lets the homepage use ISR. Live scanner and exchange status stay client-fetched.
   const mode: ReadMode = { dynamic };
@@ -490,6 +501,7 @@ export async function BoardView({ network, dynamic = true }: { network: NetworkI
         depositNotApplicable: !(DEPOSIT_SERVICE_KINDS as readonly string[]).includes(service.kind),
         summary: status.line,
         checked: status.checked,
+        nu8: nu8Of(network, ownTests),
         bothWays:
           deposit && isBothWays(readiness, deposit.credited)
             ? `${service.name}: a shielded withdrawal is verified on-chain, and a deposit from a shielded wallet was credited. ${deposit.title}.`

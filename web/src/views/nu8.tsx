@@ -1,9 +1,13 @@
 import Link from "next/link";
 import localFont from "next/font/local";
-import { Archive, ArrowDown, ArrowRight, ArrowUpRight, Building2, Clock, Server, Share2, Smartphone } from "lucide-react";
+import { Archive, ArrowDown, ArrowRight, ArrowUpRight, BadgeCheck, Building2, Clock, Eye, Server, Share2, ShieldCheck, Smartphone } from "lucide-react";
 import { canCreateTests } from "@/lib/network";
 import { NU8_BRANCH_ID, NU8_MAINNET_HEIGHT, NU8_MAINNET_MIN_PROTOCOL, NU8_TESTNET_HEIGHT, SOURCES, SPACING_S, formatRemaining, nu8CardKey, nu8ShareText, READINESS_BOARD, type Nu8State } from "@/lib/nu8";
 import { readNu8 } from "@/lib/nu8-data";
+import { getBoard } from "@/lib/queries";
+import { retestsAfter, type RetestRow } from "@/lib/upgrade";
+import { POOL_LABEL } from "@/lib/labels";
+import { ServiceIcon } from "@/components/service-icon";
 import { SITE_URL } from "@/lib/site";
 import { HalftoneBonsai } from "@/components/halftone-bonsai";
 import { LocalTime } from "@/components/local-time";
@@ -226,8 +230,94 @@ async function readState(): Promise<Readings> {
   return { state, remainingMs: left(state), testnet, testnetRemainingMs: left(testnet) };
 }
 
+/** Mainnet services with a verified payment at or after NU8, in the order they landed. Null if the board can't be read. */
+async function readRetests(): Promise<RetestRow[] | null> {
+  try {
+    const { rows, verified } = await getBoard("mainnet");
+    const services = new Map(rows.map((r) => [r.service.id, { name: r.service.name, slug: r.service.slug }]));
+    return retestsAfter(verified, services, NU8_MAINNET_HEIGHT);
+  } catch {
+    return null;
+  }
+}
+
+const shortHash = (h: string) => `${h.slice(0, 8)}…${h.slice(-6)}`;
+
+/** After activation: every service tested on the new network, each with its block and receipt. */
+function AfterNu8({ retests, testHref }: { retests: RetestRow[] | null; testHref: string }) {
+  const shielded = retests?.filter((r) => r.pool !== "transparent").length ?? 0;
+  const ironwood = retests?.filter((r) => r.pool === "ironwood").length ?? 0;
+  const n = retests?.length ?? 0;
+  const lead =
+    n === 0
+      ? "No payment has been verified since activation yet. The first retest will appear here with its block and receipt."
+      : ironwood === n
+        ? `${n} ${n === 1 ? "service has" : "services have"} been tested since activation. ${n === 1 ? "It" : n === 2 ? "Both" : "All " + n} sent ZEC to Ironwood.`
+        : `${n} ${n === 1 ? "service has" : "services have"} been tested since activation. ${shielded} sent shielded ZEC, ${ironwood} of them to Ironwood.`;
+  return (
+    <section id="after-nu8" aria-labelledby="after-nu8-title" className="scroll-mt-20 space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="max-w-[60ch]">
+          <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-accent-ink">Tested after NU8</p>
+          <h2 id="after-nu8-title" className="mt-2 text-2xl font-semibold tracking-tight">
+            Still shielded after the upgrade?
+          </h2>
+          <p className="mt-2 text-pretty text-muted">
+            {retests === null ? "The results couldn't be loaded right now." : lead} Every payment below landed at or after block{" "}
+            <span className="tabular-nums">{fmt(NU8_MAINNET_HEIGHT)}</span>, so it was made under the new rules.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <Link
+            href={testHref}
+            className="inline-flex h-11 items-center gap-2 rounded-lg bg-accent px-5 text-sm font-semibold text-[#18181b] transition-[filter] duration-150 hover:brightness-105"
+          >
+            Test your wallet <ArrowRight aria-hidden="true" className="size-4" />
+          </Link>
+          <Link href="/#tested-title" className="inline-flex h-11 items-center gap-1 px-2 text-sm font-medium text-accent-ink underline-offset-4 hover:underline">
+            Full board <ArrowRight aria-hidden="true" className="size-4" />
+          </Link>
+        </div>
+      </div>
+      {retests && retests.length > 0 && (
+        <ol className="overflow-hidden rounded-2xl border border-line bg-surface shadow-card">
+          {retests.map((r) => {
+            const shieldedPool = r.pool !== "transparent";
+            return (
+              <li key={r.serviceId} className="border-b border-line last:border-b-0">
+                <Link
+                  href={`/services/${r.slug}`}
+                  className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-3 transition-colors duration-150 hover:bg-surface-2 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_auto] sm:px-6"
+                >
+                  <span className="flex min-w-0 items-center gap-2 font-medium">
+                    <ServiceIcon slug={r.slug} name={r.name} />
+                    <span className="truncate">{r.name}</span>
+                  </span>
+                  <span className={`flex items-center gap-1.5 text-sm font-medium ${shieldedPool ? "text-ok" : "text-warn"} sm:order-none`}>
+                    {shieldedPool ? <ShieldCheck aria-hidden="true" className="size-4" /> : <Eye aria-hidden="true" className="size-4" />}
+                    {POOL_LABEL[r.pool]}
+                  </span>
+                  <span className="text-xs text-subtle sm:text-sm">
+                    Block <span className="font-mono tabular-nums text-foreground">{fmt(r.height)}</span>
+                    <span className="ml-2 text-subtle max-sm:hidden">+{fmt(r.height - NU8_MAINNET_HEIGHT)} after</span>
+                  </span>
+                  <span className="flex items-center justify-end gap-1.5 text-xs text-subtle">
+                    <BadgeCheck aria-hidden="true" className="size-3.5 text-ok" />
+                    <span className="font-mono">{shortHash(r.txid)}</span>
+                    <ArrowRight aria-hidden="true" className="size-3.5" />
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+    </section>
+  );
+}
+
 export async function Nu8View() {
-  const readings = await readState();
+  const [readings, retests] = await Promise.all([readState(), readRetests()]);
   const { state } = readings;
   const live = state.phase === "live";
   const testHref = canCreateTests("mainnet") ? "/test" : "/testnet/test";
@@ -277,6 +367,8 @@ export async function Nu8View() {
           <p className="text-xs text-[#8f877a]">Every claim on this page links to its source. The NU8 ZIPs are still Drafts, so details can change.</p>
         </div>
       </section>
+
+      {live && <AfterNu8 retests={retests} testHref={testHref} />}
 
       <section id="what-to-do" aria-labelledby="what-to-do-title" className="space-y-6">
         <h2 id="what-to-do-title" className="text-2xl font-semibold tracking-tight">
@@ -346,21 +438,23 @@ export async function Nu8View() {
         </ol>
       </section>
 
+      {!live && (
       <section aria-labelledby="retest-title" className="space-y-4">
-        <h2 id="retest-title" className="text-2xl font-semibold tracking-tight">
-          We retest after activation
-        </h2>
-        <p className="max-w-[65ch] text-muted">
-          Every result on the board was recorded before NU8. Once it activates, we rerun tests on the tested wallets and publish who still
-          sends to Ironwood, each with a txid and viewing key anyone can check. You can help by testing the wallet you use.
-        </p>
-        <Link
-          href={testHref}
-          className="inline-flex h-11 items-center gap-2 rounded-lg bg-btn px-6 text-sm font-semibold text-btn-fg transition-opacity duration-150 hover:opacity-90"
-        >
-          Run a test <ArrowRight aria-hidden="true" className="size-4" />
-        </Link>
-      </section>
+          <h2 id="retest-title" className="text-2xl font-semibold tracking-tight">
+            We retest after activation
+          </h2>
+          <p className="max-w-[65ch] text-muted">
+            Every result on the board was recorded before NU8. Once it activates, we rerun tests on the tested wallets and publish who still
+            sends to Ironwood, each with a txid and viewing key anyone can check. You can help by testing the wallet you use.
+          </p>
+          <Link
+            href={testHref}
+            className="inline-flex h-11 items-center gap-2 rounded-lg bg-btn px-6 text-sm font-semibold text-btn-fg transition-opacity duration-150 hover:opacity-90"
+          >
+            Run a test <ArrowRight aria-hidden="true" className="size-4" />
+          </Link>
+        </section>
+      )}
 
       <section aria-labelledby="sources-title" className="space-y-3 border-t border-line pt-8">
         <h2 id="sources-title" className="text-sm font-semibold">

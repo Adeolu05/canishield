@@ -12,6 +12,7 @@ import type { Readiness } from "@/lib/evidence";
 import type { ClaimLine } from "@/lib/research";
 import { READINESS_VISUAL, type CellView, type IconKey, type Tone } from "@/lib/present";
 import { groupTested, type TestedGroup } from "@/lib/board-order";
+import { NU8_MAINNET_HEIGHT } from "@/lib/nu8";
 import { StatusIcon, StatusLabel, TONE_SOFT, TONE_TEXT } from "@/components/status";
 
 /** The newest published deposit check for a service (board column "Shielded deposit"). */
@@ -43,6 +44,8 @@ export interface TestedRowView {
   /** One plain sentence, plus when it was last checked. */
   summary: string;
   checked: string;
+  /** Mainnet only: which side of NU8 this service's on-chain payments landed on. */
+  nu8?: { side: "after" | "before"; block?: number };
 }
 
 export interface UntestedRowView {
@@ -219,6 +222,28 @@ function DepositCell({ cell, notApplicable }: { cell?: DepositCellView; notAppli
 }
 
 /** Pinned first in its group: a verified shielded withdrawal and a credited deposit from a shielded wallet. */
+const NU8_BLOCK = NU8_MAINNET_HEIGHT.toLocaleString("en-US");
+
+/** "After NU8" when a payment landed at or after activation; a muted "Before NU8" otherwise. */
+function Nu8Tag({ nu8 }: { nu8: NonNullable<TestedRowView["nu8"]> }) {
+  const after = nu8.side === "after";
+  const title = after
+    ? `Tested after NU8: a payment landed at block ${nu8.block?.toLocaleString("en-US") ?? "after activation"}. NU8 activated at block ${NU8_BLOCK}.`
+    : `Every on-chain payment here landed before NU8 activated at block ${NU8_BLOCK}. Not retested yet.`;
+  return (
+    <span
+      title={title}
+      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold tracking-wide ${
+        after ? "border-ok/40 bg-ok-soft text-ok" : "border-line text-subtle"
+      }`}
+    >
+      {after ? <BadgeCheck aria-hidden="true" className="size-3" /> : <Clock aria-hidden="true" className="size-3" />}
+      {after ? "After NU8" : "Before NU8"}
+      <span className="sr-only">: {title}</span>
+    </span>
+  );
+}
+
 function BothWays({ title }: { title: string }) {
   return (
     <span
@@ -253,7 +278,10 @@ function GroupHeading({ g, as: Tag = "div" }: { g: Group; as?: "div" | "span" })
 
 export function TestedMatrix({ rows, showDeposit = false }: { rows: TestedRowView[]; showDeposit?: boolean }) {
   const { q, matches } = useMatcher();
-  const shown = rows.filter(matches);
+  const [afterOnly, setAfterOnly] = useState(false);
+  const hasUpgrade = rows.some((r) => r.nu8);
+  const afterCount = rows.filter((r) => r.nu8?.side === "after").length;
+  const shown = rows.filter(matches).filter((r) => !afterOnly || r.nu8?.side === "after");
   const groups = groupTested(shown);
   const span = COLUMNS.length + 1 + (showDeposit ? 1 : 0);
 
@@ -263,13 +291,35 @@ export function TestedMatrix({ rows, showDeposit = false }: { rows: TestedRowVie
         <h2 id="tested-title" className="scroll-mt-20 text-lg font-semibold tracking-tight">
           Tested <span className="font-normal text-subtle tabular-nums">· {shown.length}</span>
         </h2>
-        <p className="flex items-center gap-1.5 text-xs text-subtle">
-          <CircleDashed aria-hidden="true" className="size-3.5 text-line-strong" /> means not tested yet
-        </p>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          {hasUpgrade && (
+            <div role="group" aria-label="Filter by network upgrade" className="inline-flex rounded-lg border border-line bg-surface p-0.5 text-xs">
+              {[
+                { on: false, label: "All results", n: rows.length },
+                { on: true, label: "Tested after NU8", n: afterCount },
+              ].map((o) => (
+                <button
+                  key={o.label}
+                  type="button"
+                  aria-pressed={afterOnly === o.on}
+                  onClick={() => setAfterOnly(o.on)}
+                  className={`inline-flex h-8 items-center gap-1.5 rounded-md px-3 font-medium transition-colors duration-150 ${
+                    afterOnly === o.on ? "bg-surface-2 text-foreground shadow-card" : "text-muted hover:text-foreground"
+                  }`}
+                >
+                  {o.label} <span className="tabular-nums text-subtle">{o.n}</span>
+                </button>
+              ))}
+            </div>
+          )}
+          <p className="flex items-center gap-1.5 text-xs text-subtle">
+            <CircleDashed aria-hidden="true" className="size-3.5 text-line-strong" /> means not tested yet
+          </p>
+        </div>
       </div>
       {shown.length === 0 ? (
         <p className="max-w-none rounded-xl border border-dashed border-line-strong px-6 py-8 text-center text-sm text-muted">
-          {q ? `No tested service matches “${q}”.` : "Nothing has been tested on this board yet."}
+          {q ? `No tested service matches “${q}”${afterOnly ? " among results tested after NU8" : ""}.` : afterOnly ? "Nothing has been tested since NU8 yet." : "Nothing has been tested on this board yet."}
         </p>
       ) : (
         <>
@@ -316,6 +366,7 @@ export function TestedMatrix({ rows, showDeposit = false }: { rows: TestedRowVie
                           {r.name}
                         </Link>
                         {r.bothWays && <BothWays title={r.bothWays} />}
+                        {r.nu8 && <Nu8Tag nu8={r.nu8} />}
                       </div>
                       <div className="mt-0.5 pl-7 text-xs text-subtle">
                         <span className="capitalize">{r.kind}</span> · {checkedShort(r.checked)}
@@ -357,7 +408,10 @@ export function TestedMatrix({ rows, showDeposit = false }: { rows: TestedRowVie
                             </div>
                           </div>
                         </div>
-                        {r.bothWays && <BothWays title={r.bothWays} />}
+                        <div className="flex shrink-0 flex-col items-end gap-1">
+                          {r.bothWays && <BothWays title={r.bothWays} />}
+                          {r.nu8 && <Nu8Tag nu8={r.nu8} />}
+                        </div>
                       </div>
                       <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-line pt-3">
                         {COLUMNS.map((c) => (
