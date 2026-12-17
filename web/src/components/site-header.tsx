@@ -51,10 +51,10 @@ const NAV: NavItem[] = [
     match: (p) => p === "/about",
   },
   {
-    href: "/api/results.json",
-    label: "API",
-    hint: "All results as JSON",
-    match: () => false,
+    href: "/developers",
+    label: "Developers",
+    hint: "Put the results in your app",
+    match: (p) => p === "/developers",
   },
 ];
 

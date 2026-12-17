@@ -23,7 +23,8 @@ const CSP = [
   `img-src 'self' data: blob:${isPreview ? " https://vercel.live https://vercel.com" : ""}`,
   `font-src 'self'${isPreview ? " https://vercel.live https://assets.vercel.com" : ""}`,
   `connect-src 'self'${isPreview ? " https://vercel.live wss://ws-us3.pusher.com" : ""}`,
-  `frame-src ${isPreview ? "https://vercel.live" : "'none'"}`,
+  // 'self': the Developers page previews the /embed card in an iframe.
+  `frame-src 'self'${isPreview ? " https://vercel.live" : ""}`,
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
