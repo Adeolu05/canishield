@@ -2,11 +2,11 @@
 
 **Can I send shielded ZEC to this service? Live, re-checkable answers for wallets and exchanges.**
 
-<https://canishield.vercel.app> · compact name **CanIShield**
+<https://canishield.app> · compact name **CanIShield**
 
 A public registry of which Zcash services actually deliver shielded withdrawals, backed by on-chain evidence.
 
-**Live now:** [canishield.vercel.app](https://canishield.vercel.app) · [2-min demo](https://youtu.be/dE29j72mCJM) · built for Colosseum's Crypto World's Fair (Zcash track). Two scanners (mainnet and testnet) run around the clock on Railway; the board runs on Vercel, and Postgres runs on Railway.
+**Live now:** [canishield.app](https://canishield.app) · [2-min demo](https://youtu.be/dE29j72mCJM) · built for Colosseum's Crypto World's Fair (Zcash track). Two scanners (mainnet and testnet) run around the clock on Railway; the board runs on Vercel, and Postgres runs on Railway.
 
 **Results on the live board (mainnet, 14 of 43 services tested, read 11 Dec 2026):**
 
@@ -154,7 +154,7 @@ Files land in `web/public/service-icons/<slug>.png` or `.svg`. The script checks
 ## License
 
 - **Code:** MIT (see [LICENSE](LICENSE)).
-- **Can I Shield? results** (verified tests, community reports, readiness counts): [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Credit "CanIShield" with a link to <https://canishield.vercel.app>.
+- **Can I Shield? results** (verified tests, community reports, readiness counts): [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Credit "CanIShield" with a link to <https://canishield.app>.
 - **Unverified listings** adapted from the ZecHub Wiki (ZecHub contributors) stay under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), their source's license, and are marked separately on the board and in `/api/results.json` (`license` vs `listingsLicense`).
 
 ## Credits

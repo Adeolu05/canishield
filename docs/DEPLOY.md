@@ -1,6 +1,6 @@
 # Deploying Can I Shield? (Windows, PowerShell 7)
 
-The public site is <https://canishield.vercel.app>. Repo, folder, Neon, Railway and env-var names keep the internal zecproof prefix (see the README).
+The public site is <https://canishield.app> (canishield.vercel.app still works). Repo, folder, Neon, Railway and env-var names keep the internal zecproof prefix (see the README).
 
 What goes where:
 

@@ -5,7 +5,7 @@
 export const BRAND = {
   name: "Can I Shield?",
   compact: "CanIShield",
-  url: "https://canishield.vercel.app",
+  url: "https://canishield.app",
   description: "Can I send shielded ZEC to this service? Live, re-checkable answers for wallets and exchanges.",
 } as const;
 

@@ -205,7 +205,7 @@ test("alertText: says what changed and that it's not about shielded support", ()
   const t = alertText({ name: "Kraken", slug: "kraken", side: "withdraw", fromState: "open", toState: "paused", at: new Date("2026-11-16T14:05:09Z") });
   assert.equal(
     t,
-    "Kraken: ZEC withdrawals paused.\nSeen at 14:05 UTC on Kraken's public API.\nOpen or paused is about ZEC in general, not shielded support. Full record: https://canishield.vercel.app/services/kraken",
+    "Kraken: ZEC withdrawals paused.\nSeen at 14:05 UTC on Kraken's public API.\nOpen or paused is about ZEC in general, not shielded support. Full record: https://canishield.app/services/kraken",
   );
   assert.match(alertText({ name: "Gate", slug: "gate", side: "deposit", fromState: "paused", toState: "open", at: new Date() }), /^Gate: ZEC deposits reopened\./);
   assert.doesNotMatch(t, /\u2014/, "no em dashes");
