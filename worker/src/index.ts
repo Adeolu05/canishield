@@ -4,10 +4,14 @@
 // Each cycle:
 //   expire never-assigned tests → assign addresses to pending tests →
 //   scan awaiting tests → confirm seen payments (depth + explorer) →
-//   expire unpaid tests
+//   rescan due tests once more from their birthday, then expire unpaid ones
+//
+// On start, open tests are rescanned from their birthday: if a library could
+// not read a payment (NU8's new branch id on Dec 17, 2026), the fixed worker
+// finds it again by itself instead of needing a manual database rewind.
 import { setTimeout as sleep } from "node:timers/promises";
 import { and, asc, eq, gt, inArray, isNotNull, isNull, lt, sql } from "drizzle-orm";
-import { createDb, keyPool, tests, workerHeartbeats, type Db } from "@zecproof/db";
+import { createDb, keyPool, tests, workerHeartbeats, type Db, type Test } from "@zecproof/db";
 import { ConfigError, ENDPOINT_TIMEOUT_MS, POLL_INTERVAL_MS, loadConfigs, requireTestMnemonic, type WorkerConfig } from "./config";
 import { WrongChainError, closeEndpoints, openEndpoints, pickEndpoint, type HealthyEndpoint } from "./endpoints";
 import { confirmOnExplorer } from "./explorer";
@@ -17,6 +21,7 @@ import { getBlockTime } from "./lightwalletd";
 import { findFirstReceipt } from "./scanner";
 import { recordBlocks } from "./blocks";
 import { statusStep } from "./status-step";
+import { LOW_KEYS, OpsAlerts } from "./ops-alerts";
 import { depositStep } from "./deposit-step";
 
 const once = process.argv.includes("--once");
@@ -42,8 +47,10 @@ async function assignPending(db: Db, cfg: WorkerConfig, endpoint: HealthyEndpoin
       } else {
         const key = await takePoolKey(tx, endpoint, network);
         if (!key) {
-          await tx.update(tests).set({ error: `All ${network} test addresses are in use right now.` }).where(eq(tests.id, test.id));
-          console.error(`pool      empty: ${test.id} stays pending`);
+          // Every test still waiting gets the honest message, not just the oldest one.
+          const waiting = pending.slice(pending.indexOf(test)).map((t) => t.id);
+          await tx.update(tests).set({ error: `All ${network} test addresses are in use right now.` }).where(inArray(tests.id, waiting));
+          console.error(`pool      empty: ${waiting.length} test(s) stay pending`);
           return;
         }
         keys = { ufvk: key.ufvk, ...addressesForType(key, test.addressType) };
@@ -98,14 +105,48 @@ async function expireUnassigned(db: Db, cfg: WorkerConfig) {
   for (const { id } of expired) console.log(`expired   ${id}  (never assigned)`);
 }
 
-/** Awaiting tests past their deadline. Runs after the cycle's last scan. */
-async function expireUnpaid(db: Db, cfg: WorkerConfig) {
-  const expired = await db
+/** Past the deadline this long, a test expires even if it couldn't get its final rescan. */
+const EXPIRE_ANYWAY_MS = 24 * 3600_000;
+
+/**
+ * Awaiting tests past their deadline. Runs after the cycle's last scan. Each
+ * one is rescanned from its birthday first, so a payment a scan missed is
+ * still found; one that can't be rescanned (no endpoint, an error) waits for
+ * the next cycle, up to a day.
+ */
+async function expireUnpaid(db: Db, cfg: WorkerConfig, endpoint: HealthyEndpoint | undefined) {
+  const due = await db
+    .select()
+    .from(tests)
+    .where(and(eq(tests.network, cfg.network), eq(tests.status, "awaiting_payment"), lt(tests.expiresAt, new Date())));
+  for (const test of due) {
+    const overdue = Date.now() - (test.expiresAt?.getTime() ?? 0) > EXPIRE_ANYWAY_MS;
+    const final = endpoint ? await scanTest(db, cfg, endpoint, test, true) : null;
+    if (final?.kind === "seen") continue;
+    if (final?.kind !== "none" && !overdue) continue;
+    const [expired] = await db
+      .update(tests)
+      .set({ status: "expired" })
+      .where(and(eq(tests.id, test.id), eq(tests.status, "awaiting_payment")))
+      .returning({ id: tests.id });
+    if (expired) console.log(`expired   ${test.id}  (no payment${final?.kind === "none" ? ", rescanned from birthday" : ", not rescanned"})`);
+  }
+}
+
+/** The visitor hash only limits how many tests one visitor starts; it is kept a day at most. */
+async function clearCreatorHashes(db: Db, cfg: WorkerConfig) {
+  await db
     .update(tests)
-    .set({ status: "expired" })
-    .where(and(eq(tests.network, cfg.network), eq(tests.status, "awaiting_payment"), lt(tests.expiresAt, new Date())))
-    .returning({ id: tests.id });
-  for (const { id } of expired) console.log(`expired   ${id}  (no payment)`);
+    .set({ creatorHash: null })
+    .where(and(eq(tests.network, cfg.network), isNotNull(tests.creatorHash), lt(tests.createdAt, new Date(Date.now() - 24 * 3600_000))));
+}
+
+async function unusedKeys(db: Db, cfg: WorkerConfig): Promise<number> {
+  const [{ n }] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(keyPool)
+    .where(and(eq(keyPool.network, cfg.network), eq(keyPool.status, "available")));
+  return n;
 }
 
 /** Block header time for timing; a failure only means the time is filled in later, never a lost receipt. */
@@ -118,45 +159,75 @@ async function blockTimeOrNull(endpoint: HealthyEndpoint, height: number): Promi
   }
 }
 
-async function scanAwaiting(db: Db, cfg: WorkerConfig, endpoint: HealthyEndpoint) {
+type ScanResult = { kind: "seen" } | { kind: "none" } | { kind: "error"; message: string };
+
+/**
+ * Looks for the test's first payment and records it. `fromBirthday` rescans
+ * every block since the address was made instead of only the new ones.
+ */
+async function scanTest(db: Db, cfg: WorkerConfig, endpoint: HealthyEndpoint, test: Test, fromBirthday = false): Promise<ScanResult> {
   const { tip } = endpoint;
+  try {
+    const receipt = await findFirstReceipt(endpoint, cfg.network, fromBirthday ? { ...test, scannedToHeight: null } : test);
+    if (receipt) {
+      // Seen, not yet verified: confirmations and (if required) the explorer come next.
+      await db
+        .update(tests)
+        .set({
+          status: "confirming",
+          receivedPool: receipt.pool,
+          receivedTxid: receipt.txid,
+          receivedHeight: receipt.height,
+          receivedBlockHash: receipt.blockHash ?? null,
+          receivedAmountZat: receipt.amountZat,
+          receivedMemo: receipt.memo ?? null,
+          scannedToHeight: tip,
+          error: null,
+        })
+        .where(and(eq(tests.id, test.id), eq(tests.status, "awaiting_payment")));
+      // After the receipt is safely written: timing only, never in its way.
+      const blockTime = await blockTimeOrNull(endpoint, receipt.height);
+      if (blockTime) await db.update(tests).set({ blockTime }).where(eq(tests.id, test.id));
+      console.log(`seen      ${test.id}  → ${receipt.pool.toUpperCase()}  height ${receipt.height}  txid ${receipt.txid}`);
+      return { kind: "seen" };
+    }
+    await db.update(tests).set({ scannedToHeight: tip, error: null }).where(eq(tests.id, test.id));
+    return { kind: "none" };
+  } catch (err) {
+    // Leave the test watching; record the error for the UI and retry next cycle.
+    const message = err instanceof Error ? err.message : String(err);
+    await db.update(tests).set({ error: message }).where(eq(tests.id, test.id));
+    console.error(`error     ${test.id}  ${message}`);
+    return { kind: "error", message };
+  }
+}
+
+/** Scans every awaiting test. Returns the cycle's scan errors, for the alerts. */
+async function scanAwaiting(db: Db, cfg: WorkerConfig, endpoint: HealthyEndpoint): Promise<string[]> {
   const awaiting = await db
     .select()
     .from(tests)
     .where(and(eq(tests.network, cfg.network), eq(tests.status, "awaiting_payment")));
+  const errors: string[] = [];
   for (const test of awaiting) {
-    try {
-      const receipt = await findFirstReceipt(endpoint, cfg.network, test);
-      if (receipt) {
-        // Seen, not yet verified: confirmations and (if required) the explorer come next.
-        await db
-          .update(tests)
-          .set({
-            status: "confirming",
-            receivedPool: receipt.pool,
-            receivedTxid: receipt.txid,
-            receivedHeight: receipt.height,
-            receivedBlockHash: receipt.blockHash ?? null,
-            receivedAmountZat: receipt.amountZat,
-            receivedMemo: receipt.memo ?? null,
-            scannedToHeight: tip,
-            error: null,
-          })
-          .where(eq(tests.id, test.id));
-        // After the receipt is safely written: timing only, never in its way.
-        const blockTime = await blockTimeOrNull(endpoint, receipt.height);
-        if (blockTime) await db.update(tests).set({ blockTime }).where(eq(tests.id, test.id));
-        console.log(`seen      ${test.id}  → ${receipt.pool.toUpperCase()}  height ${receipt.height}  txid ${receipt.txid}`);
-      } else {
-        await db.update(tests).set({ scannedToHeight: tip, error: null }).where(eq(tests.id, test.id));
-      }
-    } catch (err) {
-      // Leave the test watching; record the error for the UI and retry next cycle.
-      const message = err instanceof Error ? err.message : String(err);
-      await db.update(tests).set({ error: message }).where(eq(tests.id, test.id));
-      console.error(`error     ${test.id}  ${message}`);
-    }
+    const r = await scanTest(db, cfg, endpoint, test);
+    if (r.kind === "error") errors.push(r.message);
   }
+  return errors;
+}
+
+/**
+ * Sends open tests back to their birthday so the next scan reads every block
+ * again. Run once per start: a payment a broken library skipped is found by
+ * the fixed one without anyone touching the database.
+ */
+async function rewindAwaiting(db: Db, cfg: WorkerConfig) {
+  const rewound = await db
+    .update(tests)
+    .set({ scannedToHeight: sql`${tests.birthdayHeight} - 1` })
+    .where(and(eq(tests.network, cfg.network), eq(tests.status, "awaiting_payment"), isNotNull(tests.birthdayHeight)))
+    .returning({ id: tests.id });
+  console.log(`rescan    [${cfg.network}] ${rewound.length} open test(s) from their birthday`);
 }
 
 /**
@@ -184,7 +255,7 @@ async function backfillBlockTimes(db: Db, cfg: WorkerConfig, endpoint: HealthyEn
 }
 
 /** Seen payments become verified once deep enough and, where required, explorer-confirmed. */
-async function confirmSeen(db: Db, cfg: WorkerConfig, endpoint: HealthyEndpoint) {
+async function confirmSeen(db: Db, cfg: WorkerConfig, endpoint: HealthyEndpoint, ops: OpsAlerts) {
   const seen = await db
     .select()
     .from(tests)
@@ -203,6 +274,9 @@ async function confirmSeen(db: Db, cfg: WorkerConfig, endpoint: HealthyEndpoint)
         const prefix = verdict.kind === "disagrees" ? "Explorer disagrees" : "Waiting for explorer";
         await db.update(tests).set({ error: `${prefix} (${verdict.explorer}): ${verdict.reason}` }).where(eq(tests.id, test.id));
         console[verdict.kind === "disagrees" ? "error" : "log"](`${verdict.kind.padEnd(9)} ${test.id}  ${verdict.explorer}: ${verdict.reason}`);
+        if (verdict.kind === "disagrees") {
+          await ops.problem(`disagree:${test.id}`, true, "an explorer disagrees with a seen payment. Check it before it counts.", `Test ${test.id}, ${verdict.explorer}: ${verdict.reason}`);
+        }
         continue;
       }
       explorerName = verdict.explorer;
@@ -238,24 +312,32 @@ async function runNetwork(db: Db, cfg: WorkerConfig) {
   );
   console.log(`          endpoints: ${endpoints.map((e) => e.url).join(", ")}`);
 
-  if (cfg.keySource === "pool") {
-    const [{ n }] = await db
-      .select({ n: sql<number>`count(*)::int` })
-      .from(keyPool)
-      .where(and(eq(keyPool.network, cfg.network), eq(keyPool.status, "available")));
-    console.log(`          ${n} unused ${cfg.network} pool key(s)`);
-  }
+  if (cfg.keySource === "pool") console.log(`          ${await unusedKeys(db, cfg)} unused ${cfg.network} pool key(s)`);
 
+  const ops = new OpsAlerts(cfg.network);
+  let rewound = false;
   let lastUrl: string | undefined;
   for (;;) {
     let endpoint: HealthyEndpoint | undefined;
+    let endpointError: string | undefined;
     try {
       endpoint = await pickEndpoint(endpoints, cfg.profile.chainName);
     } catch (err) {
       if (err instanceof WrongChainError) throw err; // never fall through to another chain
-      console.error(`error     [${cfg.network}] ${err instanceof Error ? err.message : err}`);
+      endpointError = err instanceof Error ? err.message : String(err);
+      console.error(`error     [${cfg.network}] ${endpointError}`);
     }
+    await ops.lastingProblem("endpoints", !endpoint, "no lightwalletd endpoint is reachable, so nothing is scanned", endpointError);
     try {
+      if (!rewound) {
+        await rewindAwaiting(db, cfg);
+        rewound = true;
+      }
+      if (cfg.keySource === "pool") {
+        const n = await unusedKeys(db, cfg);
+        await ops.problem("keys-low", n <= LOW_KEYS, `${n} unused test keys left. Import a new batch before testers see "no address free".`);
+      }
+      await clearCreatorHashes(db, cfg);
       // Expire stale pending tests before assigning, so they never get an address.
       await expireUnassigned(db, cfg);
       if (endpoint) {
@@ -263,21 +345,24 @@ async function runNetwork(db: Db, cfg: WorkerConfig) {
         lastUrl = endpoint.url;
         await heartbeat(db, cfg, endpoint);
         await assignPending(db, cfg, endpoint, mnemonic);
-        await scanAwaiting(db, cfg, endpoint);
-        await confirmSeen(db, cfg, endpoint);
+        const scanErrors = await scanAwaiting(db, cfg, endpoint);
+        await ops.lastingProblem("scan", scanErrors.length > 0, "open tests can't be scanned, so payments aren't being recorded", scanErrors[0]);
+        await confirmSeen(db, cfg, endpoint, ops);
         await backfillBlockTimes(db, cfg, endpoint);
       }
       // After the scan, so a payment that landed before the deadline still counts.
       // Needs no chain access, so it also runs when every endpoint is down.
-      await expireUnpaid(db, cfg);
+      await expireUnpaid(db, cfg, endpoint);
       // Last: the NU7 page's block strip, on its own time budget, after the test work is done.
       if (endpoint) await recordBlocks(db, cfg, endpoint);
+      await ops.lastingProblem("cycle", false, "scanner cycles are failing");
     } catch (err) {
       // A database outage (or any other failed cycle) is logged and retried next
       // cycle instead of crashing the process into a restart loop. Each step only
       // writes what it finished, so the next cycle picks up where this one stopped.
       if (once) throw err;
       console.error(`error     [${cfg.network}] cycle failed, retrying in ${POLL_INTERVAL_MS / 1000}s: ${describe(err)}`);
+      await ops.lastingProblem("cycle", true, "scanner cycles are failing", describe(err));
     }
     // Deposit checks need only the explorer, not lightwalletd, and run even when the cycle above failed.
     // depositStep catches its own errors and stops after its time budget.

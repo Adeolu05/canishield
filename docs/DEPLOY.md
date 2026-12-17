@@ -223,6 +223,8 @@ Then merge: Vercel and Railway redeploy `main` by themselves.
 1. Railway: **+ New → GitHub Repo → zecproof** again, a second service. Variables: `DATABASE_URL` (Direct), `ZECPROOF_NETWORK=mainnet`, `ZECPROOF_ALLOW_MAINNET=yes`. Both are required; with only one it refuses to start. Check the logs show `network=mainnet keys=pool confirmations=10 explorer=on`.
 2. Vercel: add `ZECPROOF_ENABLE_MAINNET_TESTS=yes` → Redeploy.
 
+**Alerts.** With `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` set on Railway, the worker messages that chat when test keys run low (10 or fewer), when open tests can't be scanned, no endpoint answers or cycles fail for 5 minutes, and when an explorer disagrees with a payment, and again when each clears. Without them the same lines appear in the Railway logs, starting with `ALERT`. A stopped worker can't report itself, so add a free uptime monitor (UptimeRobot or Better Stack) on `https://canishield.app/api/health`: it answers 503 when the mainnet scanner has been silent for 5 minutes.
+
 **Turning it off again**: remove `ZECPROOF_ENABLE_MAINNET_TESTS` on Vercel and redeploy; remove the mainnet Railway service (or its `ZECPROOF_ALLOW_MAINNET`).
 
 ---
@@ -237,6 +239,7 @@ Then merge: Vercel and Railway redeploy `main` by themselves.
 | `ZECPROOF_ENABLE_FORM_CHECKS` | Vercel | unset (off). Leave it off on any public deployment |
 | `ZECPROOF_DISABLE_OUTCOME_REPORTS` | Vercel | unset (outcome reports on). `yes` pauses /report/outcome |
 | `STATUS_TELEGRAM_URL` | Vercel | optional; `https://t.me/<channel>`, linked from /status |
+| `ZECPROOF_RATE_SECRET` | Vercel | 32+ random characters; keys the visitor hash behind the per-visitor test limits. Falls back to `ZECPROOF_DEPOSIT_SECRET`; with neither, only the pool and global limits apply. Make one with `[Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))` |
 | `DATABASE_URL` | Railway | Neon **direct** string (no `-pooler`), `sslmode=require` |
 | `ZECPROOF_NETWORK` | Railway | `testnet` (or `mainnet` on the second service) |
 | `ZECPROOF_ALLOW_MAINNET` | Railway | unset, or `yes` on the mainnet service only |
@@ -244,7 +247,7 @@ Then merge: Vercel and Railway redeploy `main` by themselves.
 | `TEST_TTL_HOURS` | Railway | optional; default 48 |
 | `ZECPROOF_KEY_SOURCE` | Railway | **don't set**; the image pins `pool` |
 | `ZECPROOF_STATUS_CHECKS` | Railway | unset (live status on, mainnet worker only). `off` stops it |
-| `TELEGRAM_BOT_TOKEN` / `TELEGRAM_CHAT_ID` | Railway | optional, mainnet service only; both needed for /status alerts. The token is a secret: paste it only into Railway |
+| `TELEGRAM_BOT_TOKEN` / `TELEGRAM_CHAT_ID` | Railway | optional; both needed for /status alerts and the operator alerts (see "Alerts" above). The token is a secret: paste it only into Railway |
 | `WORKER_TEST_MNEMONIC` | none | **never** on Vercel or Railway |
 
 Templates with placeholders only: `web/.env.example` (Vercel), `worker/.env.example` (Railway), `.env.example` (local).
