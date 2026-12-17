@@ -11,13 +11,12 @@ import type { ReadMode } from "@/lib/read-mode";
 import { latestAcross, weekLabel } from "@/lib/outcome-record";
 import { OUTCOME_RESULT_LABEL } from "@/lib/outcome";
 import { LatestOutcomes } from "@/components/outcome-record";
-import { Nu7Strip } from "@/components/nu7-live";
+import { Nu8Strip } from "@/components/nu8-strip";
 import { LivePausedLink } from "@/components/live-paused";
 import { depositsEnabled, publishedDeposits, type PublishedDeposit } from "@/lib/deposit-checks";
 import { DEPOSIT_ADDRESS_LABEL, DEPOSIT_RESULT_LABEL, DEPOSIT_SERVICE_KINDS, roundedDuration } from "@/lib/deposit-core";
 import type { DepositCellView } from "./board-client";
 import { isBothWays } from "@/lib/board-order";
-import { getNu7Snapshot } from "@/lib/nu7-data";
 import { SITE_URL } from "@/lib/site";
 import { RESEARCH_CLAIM, inactiveLast, isInactive, researchLabel, researchSource, resolutionFor, type ClaimLine } from "@/lib/research";
 import { FORM_CHECK_METHOD } from "@/lib/form-check";
@@ -436,9 +435,6 @@ function depositCells(deposits: PublishedDeposit[], now: Date): Map<string, Depo
 export async function BoardView({ network, dynamic = true }: { network: NetworkId; dynamic?: boolean }) {
   // dynamic: false lets the homepage use ISR. Live scanner and exchange status stay client-fetched.
   const mode: ReadMode = { dynamic };
-  // NU7 is a mainnet event (testnet activated it on 4 Oct). Started alongside the board query;
-  // getNu7Snapshot never throws; on a database problem the strip shows the planned date.
-  const nu7Promise = network === "mainnet" ? getNu7Snapshot(mode) : null;
   const depositsPromise = publishedDeposits(network, undefined, mode).catch(() => [] as PublishedDeposit[]);
   // Exit outcomes are a mainnet record; a database problem only hides the strip.
   const outcomesPromise = network === "mainnet" ? acceptedOutcomes(network, undefined, mode).catch(() => []) : Promise.resolve([]);
@@ -539,7 +535,6 @@ export async function BoardView({ network, dynamic = true }: { network: NetworkI
   ].slice(0, 8);
   const chips = CHIPS.filter((slug) => bySlug.has(slug)).map((slug) => ({ slug, name: bySlug.get(slug)! }));
   const exportHref = `/api/results.json${network === "testnet" ? "?network=testnet" : ""}`;
-  const nu7 = await nu7Promise;
   const latestOutcomes = latestAcross(outcomeRows, 4);
   const evidence = collectEvidence(serviceById, verified, visible, depositList, outcomeRows);
   const latest = pickLatest(evidence);
@@ -587,9 +582,9 @@ export async function BoardView({ network, dynamic = true }: { network: NetworkI
     <BoardSearchProvider>
       <div className="space-y-12">
         <div className="space-y-3">
-        {nu7 && (
+        {network === "mainnet" && (
           <div className="relative z-10">
-            <Nu7Strip initial={nu7} />
+            <Nu8Strip />
           </div>
         )}
         <section className="relative isolate grid gap-8 pt-2 lg:grid-cols-[minmax(0,1fr)_26rem] lg:items-center lg:gap-12">
