@@ -66,8 +66,8 @@ export default function PrivacyPage() {
               <p>Only functional ones, never for tracking:</p>
               <ul>
                 <li>
-                  <strong>Test cookie:</strong> proves your browser started a test, so only you can add its withdrawal time. Lasts up to 7
-                  days.
+                  <strong>Test cookie:</strong> proves your browser started a test, so only you can add its withdrawal time or mark it as
+                  refused. Lasts up to 7 days.
                 </li>
                 <li>
                   <strong>Open tests cookie:</strong> sends you back to a test you already started instead of creating a duplicate. Lasts 3
@@ -82,6 +82,17 @@ export default function PrivacyPage() {
                 </li>
               </ul>
             </>
+          ),
+        },
+        {
+          id: "limits",
+          title: "Limits on new tests",
+          body: (
+            <p>
+              Every test uses up a one-time address for good, so we limit how many tests one visitor can start. For that we keep a keyed,
+              one-way hash of your network address (for IPv6, of its /64 block), never the address itself, next to the test. It is deleted
+              after 24 hours and is never published.
+            </p>
           ),
         },
         {

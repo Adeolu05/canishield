@@ -1,5 +1,6 @@
 // Pure helpers that stop one browser from opening the same test again and again
-// (repeat clicks used up a whole mainnet key batch on Nov 25, 2026). No request
+// (repeat clicks used up a whole mainnet key batch on Nov 25, 2026). Limits for
+// fresh browsers and for everyone together are in test-limits.ts. No request
 // access here, so they can be unit tested.
 
 export const OPEN_TESTS_COOKIE = "cis_open_tests";
@@ -36,11 +37,3 @@ export function rememberOpenTest(current: OpenTests, key: string, testId: string
 
 /** Statuses where an existing test can still be used, so a new one isn't needed. */
 export const STILL_OPEN = ["pending", "awaiting_payment", "confirming"] as const;
-
-/**
- * Mainnet keys come from a fixed pool. Refuse a new test when the tests already
- * waiting for an address would use up every key that is left.
- */
-export function poolIsFull(waitingForAddress: number, availableKeys: number): boolean {
-  return waitingForAddress >= availableKeys;
-}
