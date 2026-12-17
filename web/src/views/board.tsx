@@ -63,7 +63,7 @@ const PLAIN_GROUPS: { keys: Readiness[]; label: string; hint: string; tone: Tone
   { keys: ["ironwood", "shielded_other"], label: "Sends privately", hint: "Withdraw straight to a shielded wallet.", tone: "ok", icon: "shield-check" },
   { keys: ["transparent_only"], label: "Public only", hint: "Arrives in public view. Shield it after.", tone: "warn", icon: "eye" },
   { keys: ["rejected"], label: "Refused", hint: "Rejected a shielded address.", tone: "bad", icon: "x-circle" },
-  { keys: ["untested"], label: "Not tested yet", hint: "No proof either way.", tone: "neutral", icon: "circle-dashed" },
+  { keys: ["untested"], label: "No shielded proof yet", hint: "No shielded withdrawal tested yet.", tone: "neutral", icon: "circle-dashed" },
 ];
 
 function ReadinessBar({ counts, total, tested }: { counts: Record<Readiness, number>; total: number; tested: number }) {

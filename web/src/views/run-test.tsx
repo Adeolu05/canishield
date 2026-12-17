@@ -85,7 +85,7 @@ export async function RunTestView({ network, preselected, busy }: { network: Net
               </label>
             ))}
           </div>
-          <p className="text-xs text-subtle">Sapling-only addresses are coming later.</p>
+          <p className="text-xs text-subtle">Sapling addresses aren&apos;t tested: since NU8, no new ZEC can enter the Sapling pool.</p>
         </fieldset>
 
         <SubmitOnce

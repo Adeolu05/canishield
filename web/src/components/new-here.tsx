@@ -56,7 +56,7 @@ const LEGEND = [
   { tone: "text-ok", icon: ShieldCheck, label: "Sends privately", text: "Withdraw straight to your shielded wallet." },
   { tone: "text-warn", icon: Eye, label: "Public only", text: "It arrives in public view. Shield it in your own wallet after." },
   { tone: "text-bad", icon: XCircle, label: "Refused", text: "The service rejected a shielded address." },
-  { tone: "text-subtle", icon: CircleDashed, label: "Not tested yet", text: "No proof either way. You can help by running a test." },
+  { tone: "text-subtle", icon: CircleDashed, label: "No shielded proof yet", text: "No shielded withdrawal tested yet. You can help by running a test." },
 ];
 
 const panel = "rounded-2xl border border-line bg-surface p-6";
