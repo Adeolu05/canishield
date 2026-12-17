@@ -96,7 +96,7 @@ export async function nu8Card(format: CardFormat, state: Nu8State, now = Date.no
         <Mark size={Math.round(size * 1.38)} />
         <span>Can I Shield?</span>
       </div>
-      {url && <div style={{ display: "flex", fontFamily: "Mono", fontSize: 19, color: DIM }}>canishield.vercel.app/nu8</div>}
+      {url && <div style={{ display: "flex", fontFamily: "Mono", fontSize: 19, color: DIM }}>canishield.app/nu8</div>}
     </div>
   );
   const eyebrow = (size: number) => (
@@ -138,7 +138,7 @@ export async function nu8Card(format: CardFormat, state: Nu8State, now = Date.no
   );
   const footer = (urlSize: number, lineSize: number) => (
     <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-      <div style={{ display: "flex", fontFamily: "Mono", fontSize: urlSize, color: INK }}>canishield.vercel.app/nu8</div>
+      <div style={{ display: "flex", fontFamily: "Mono", fontSize: urlSize, color: INK }}>canishield.app/nu8</div>
       <div style={{ display: "flex", fontFamily: "Mono", fontSize: lineSize, color: DIM }}>{footnote}</div>
     </div>
   );

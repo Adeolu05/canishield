@@ -5,7 +5,7 @@ import { and, asc, eq, gt, isNull, lte } from "drizzle-orm";
 import { fundingEvents, services, type Db } from "@zecproof/db";
 import type { Fetch } from "./explorer";
 
-const SITE = "https://canishield.vercel.app";
+const SITE = "https://canishield.app";
 /** Changes older than this when alerts get turned on are marked done, not sent: no flood of stale news. */
 const FRESH_MS = 6 * 3600_000;
 const PER_RUN = 10;

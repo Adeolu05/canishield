@@ -122,7 +122,7 @@ export async function nu7Card(format: CardFormat, snap: Nu7Snapshot, now = Date.
         <Mark size={wide ? 36 : 48} />
         <span>Can I Shield?</span>
       </div>
-      {wide && <div style={{ display: "flex", fontFamily: "Mono", fontSize: 19, color: DIM }}>canishield.vercel.app/nu7</div>}
+      {wide && <div style={{ display: "flex", fontFamily: "Mono", fontSize: 19, color: DIM }}>canishield.app/nu7</div>}
     </div>
   );
   const eyebrow = (size: number) => (
@@ -138,7 +138,7 @@ export async function nu7Card(format: CardFormat, snap: Nu7Snapshot, now = Date.
   );
   const footer = (urlSize: number, lineSize: number) => (
     <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-      <div style={{ display: "flex", fontFamily: "Mono", fontSize: urlSize, color: INK }}>canishield.vercel.app/nu7</div>
+      <div style={{ display: "flex", fontFamily: "Mono", fontSize: urlSize, color: INK }}>canishield.app/nu7</div>
       <div style={{ display: "flex", fontFamily: "Mono", fontSize: lineSize, color: DIM }}>{scanner}</div>
     </div>
   );

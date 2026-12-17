@@ -1,5 +1,5 @@
 // The embeddable "Before you send" card, for other sites to show in an iframe:
-//   <iframe src="https://canishield.vercel.app/embed/binance" ...></iframe>
+//   <iframe src="https://canishield.app/embed/binance" ...></iframe>
 // A route handler (not a page) so it carries none of the site's chrome and
 // sets its own headers: any site may frame it, and it runs no script at all.
 import { type NextRequest } from "next/server";
