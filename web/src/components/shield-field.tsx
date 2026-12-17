@@ -140,28 +140,38 @@ export function ShieldField({ anchorId }: { anchorId: string }) {
 
     readTheme();
     measure();
-    run();
+    // Start once the browser is idle after load, so the field never competes
+    // with the page becoming interactive (it is decoration, not content).
+    let started = false;
+    const begin = () => {
+      if (started) return;
+      started = true;
+      measure();
+      run();
+    };
+    const hasIdle = "requestIdleCallback" in window; // missing in older Safari
+    const idleTimer = hasIdle ? window.requestIdleCallback(begin, { timeout: 2500 }) : window.setTimeout(begin, 1200);
 
     const ro = new ResizeObserver(() => {
       measure();
-      if (reduce.matches) run();
+      if (started && reduce.matches) run();
     });
     ro.observe(canvas);
     const anchorEl = document.getElementById(anchorId)?.closest("aside");
     if (anchorEl) ro.observe(anchorEl);
     const io = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
-      run();
+      if (started) run();
     });
     io.observe(canvas);
     const themeWatch = new MutationObserver(() => {
       readTheme();
-      if (reduce.matches) run();
+      if (started && reduce.matches) run();
     });
     themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
     const onScheme = () => {
       readTheme();
-      if (reduce.matches) run();
+      if (started && reduce.matches) run();
     };
     darkScheme.addEventListener("change", onScheme);
 
@@ -173,11 +183,12 @@ export function ShieldField({ anchorId }: { anchorId: string }) {
     const onLeave = () => {
       pointer = null;
     };
-    const onVisibility = () => run();
+    const onVisibility = () => started && run();
     window.addEventListener("pointermove", onMove, { passive: true });
     document.addEventListener("pointerleave", onLeave);
     document.addEventListener("visibilitychange", onVisibility);
-    reduce.addEventListener("change", run);
+    const onReduce = () => started && run();
+    reduce.addEventListener("change", onReduce);
 
     return () => {
       cancelAnimationFrame(raf);
@@ -187,7 +198,9 @@ export function ShieldField({ anchorId }: { anchorId: string }) {
       window.removeEventListener("pointermove", onMove);
       document.removeEventListener("pointerleave", onLeave);
       document.removeEventListener("visibilitychange", onVisibility);
-      reduce.removeEventListener("change", run);
+      reduce.removeEventListener("change", onReduce);
+      if (hasIdle) window.cancelIdleCallback(idleTimer);
+      else window.clearTimeout(idleTimer);
       darkScheme.removeEventListener("change", onScheme);
     };
   }, [anchorId]);

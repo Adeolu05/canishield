@@ -45,7 +45,7 @@ export function ThemeToggle() {
       onClick={() => setTheme(next)}
       aria-label={`${LABEL[theme]}. Switch to ${LABEL[next].toLowerCase()}`}
       title={`${LABEL[theme]} · click for ${LABEL[next].toLowerCase()}`}
-      className="grid size-8 place-items-center rounded-md text-muted transition-colors duration-150 hover:bg-surface-2 hover:text-foreground"
+      className="grid size-9 place-items-center rounded-lg text-muted transition-colors duration-150 hover:bg-surface-2 hover:text-foreground"
     >
       <Icon aria-hidden="true" className="size-4" />
     </button>

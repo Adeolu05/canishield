@@ -9,6 +9,7 @@ const COLUMNS: { title: string; links: { href: string; label: string; external?:
       { href: "/", label: "Board" },
       { href: "/status", label: "Exchange status" },
       { href: "/nu8", label: "NU8 guide" },
+      { href: "/nu7", label: "NU7 guide" },
       { href: "/testnet", label: "Testnet" },
     ],
   },

@@ -49,7 +49,7 @@ function Row({ r }: { r: TexRow }) {
         </a>
       </div>
       <details className="text-sm text-muted">
-        <summary className="w-fit cursor-pointer text-xs text-subtle hover:text-foreground">Note</summary>
+        <summary className="-my-1 w-fit cursor-pointer py-1.5 pr-3 text-xs text-subtle hover:text-foreground">Note</summary>
         <p className="mt-1 text-pretty text-[13px] leading-5">
           <Note text={r.note} />
         </p>

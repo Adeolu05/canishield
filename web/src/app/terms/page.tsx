@@ -9,7 +9,9 @@ export const metadata: Metadata = {
   title,
   description,
   alternates: { canonical: "/terms" },
-  openGraph: { title, description },
+  // Pages that set openGraph replace the root's, so name the site card again.
+  openGraph: { title, description, images: ["/opengraph-image"] },
+  twitter: { card: "summary_large_image", title, description, images: ["/opengraph-image"] },
 };
 
 export default function TermsPage() {

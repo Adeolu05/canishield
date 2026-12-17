@@ -76,8 +76,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </a>
         <SiteHeader mainnetTests={canCreateTests("mainnet")} />
         {/* Full-bleed backgrounds inside main use 100vw; clip them here (not on body,
-            which would hand the overflow to the viewport) so nothing scrolls sideways. */}
-        <div className="flex-1 overflow-x-clip">
+            which would hand the overflow to the viewport) so nothing scrolls sideways.
+            At least a screen tall (minus the header), so the footer starts below the fold
+            and never jumps down while streamed content arrives. */}
+        <div className="min-h-[calc(100svh-3.5rem)] flex-1 overflow-x-clip">
           <main id="main" className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 sm:py-10">
             {children}
           </main>

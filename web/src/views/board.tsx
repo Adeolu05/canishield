@@ -670,7 +670,7 @@ export async function BoardView({ network, dynamic = true }: { network: NetworkI
                     <li key={c.slug}>
                       <Link
                         href={`${base}/services/${c.slug}`}
-                        className="inline-flex h-8 items-center rounded-full border border-line bg-surface px-4 text-xs font-medium text-muted transition-colors duration-150 hover:border-line-strong hover:text-foreground"
+                        className="inline-flex h-9 items-center rounded-full border border-line bg-surface px-4 text-xs font-medium text-muted transition-colors duration-150 hover:border-line-strong hover:text-foreground"
                       >
                         {c.name}
                       </Link>
