@@ -243,7 +243,7 @@ function GroupHeading({ g, as: Tag = "div" }: { g: Group; as?: "div" | "span" })
       <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-sm font-semibold ${TONE_SOFT[v.tone]}`}>
         <StatusIcon icon={v.icon} className="size-4" />
         {v.label}
-        <span className="font-normal tabular-nums opacity-80">· {g.rows.length}</span>
+        <span className="font-normal tabular-nums">· {g.rows.length}</span>
       </span>
       {/* Every row in a group shares this sentence, so it is said once here. */}
       <span className="text-xs font-normal leading-5 text-muted">{g.rows[0].summary}</span>

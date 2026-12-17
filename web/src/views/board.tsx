@@ -37,6 +37,7 @@ import { TexResearch } from "@/components/tex-research";
 import { ShareProof } from "@/components/share";
 import { ServiceIcon } from "@/components/service-icon";
 import { CyclingHeadline } from "@/components/cycling-headline";
+import { Term } from "@/components/term";
 import { ScannerWord } from "@/components/scanner-word";
 import { CopyButton } from "@/components/copy-button";
 import { RelativeTime } from "@/components/live";
@@ -62,7 +63,9 @@ function ReadinessBar({ counts, total, tested }: { counts: Record<Readiness, num
         <h2 id="readiness-title" className="text-lg font-semibold tracking-tight">
           <span className="tabular-nums">{tested}</span> of <span className="tabular-nums">{total}</span> services tested
         </h2>
-        <p className="text-xs text-subtle">Ironwood readiness, from on-chain and community evidence</p>
+        <p className="text-xs text-subtle">
+          <Term k="ironwood" /> readiness, from on-chain and community evidence
+        </p>
       </div>
       <div role="img" aria-label={`Ironwood readiness: ${summary}`} className="flex h-2 w-full gap-0.5 overflow-hidden rounded-full bg-surface-2">
         {shown
@@ -235,6 +238,7 @@ function LatestEvidence({
           <RelativeTime iso={piece.at.toISOString()} fallback={shortDate(piece.at, now)} />
         </span>
       </div>
+      {piece.kind === "onchain" && piece.pool && <Verdict name={piece.serviceName} pool={piece.pool} />}
       <p className="mt-3 text-xs font-medium text-muted">{EVIDENCE_KIND_LABEL[piece.kind]}</p>
       {piece.kind === "onchain" && piece.addressType && piece.pool && (
         <div className="mt-4">
@@ -257,7 +261,9 @@ function LatestEvidence({
         </div>
         {piece.kind === "onchain" && piece.txid && (
           <div className={row}>
-            <dt className={label}>Txid</dt>
+            <dt className={label}>
+              <Term k="txid">Txid</Term>
+            </dt>
             <dd className="flex items-center gap-2">
               <span className="font-mono text-xs tabular-nums" title={piece.txid}>
                 {shortTxid(piece.txid)}
@@ -268,7 +274,9 @@ function LatestEvidence({
         )}
         {piece.kind === "onchain" && piece.block != null && (
           <div className={row}>
-            <dt className={label}>Block</dt>
+            <dt className={label}>
+              <Term k="block">Block</Term>
+            </dt>
             <dd className="font-mono text-xs tabular-nums">{piece.block.toLocaleString("en-US")}</dd>
           </div>
         )}
@@ -307,6 +315,26 @@ function LatestEvidence({
   );
 }
 
+/** The plain answer first: did the private send work? The technical rows below are the proof. */
+const VERDICT: Record<Pool, { tone: Tone; text: string }> = {
+  ironwood: { tone: "ok", text: "sent ZEC privately" },
+  orchard: { tone: "shield", text: "sent ZEC privately, to an older shielded pool" },
+  sapling: { tone: "shield", text: "sent ZEC privately, to an older shielded pool" },
+  transparent: { tone: "warn", text: "sent ZEC, but in public view" },
+};
+
+function Verdict({ name, pool }: { name: string; pool: Pool }) {
+  const v = VERDICT[pool];
+  return (
+    <p className={`mt-3 flex items-start gap-2 text-base font-semibold leading-6 ${TONE_TEXT[v.tone]}`}>
+      <StatusIcon icon={pool === "transparent" ? "eye" : "shield-check"} className="mt-1 size-4 shrink-0" />
+      <span>
+        <span className="text-foreground">{name}</span> {v.text}
+      </span>
+    </p>
+  );
+}
+
 const STEPS = [
   {
     icon: KeyRound,
@@ -324,6 +352,33 @@ const STEPS = [
     body: "Our scanner finds the payment on-chain and records the pool it landed in, with a txid anyone can check.",
   },
 ];
+
+/** The method in one glance, right under the hero; the full version is further down. */
+function QuickSteps({ unit }: { unit: string }) {
+  const steps = [
+    { icon: Send, text: `A real ${unit} withdrawal goes to a fresh test address` },
+    { icon: ScanSearch, text: "Our scanner finds the payment on-chain" },
+    { icon: BadgeCheck, text: "We publish the receipt for anyone to check" },
+  ];
+  return (
+    <section aria-label="How it works in three steps" className="rounded-2xl border border-line bg-surface/60 px-4 py-4 sm:px-6">
+      <ol className="grid gap-3 sm:grid-cols-3 sm:gap-6">
+        {steps.map((s, i) => (
+          <li key={s.text} className="flex items-center gap-3 text-sm">
+            <span className="grid size-8 shrink-0 place-items-center rounded-full border border-line-strong font-mono text-xs font-semibold tabular-nums text-accent-ink">
+              {i + 1}
+            </span>
+            <s.icon aria-hidden="true" className="size-4 shrink-0 text-subtle" />
+            <span className="text-muted">{s.text}</span>
+          </li>
+        ))}
+      </ol>
+      <a href="#how-it-works" className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-accent-ink underline-offset-4 hover:underline">
+        The full method <ArrowDown aria-hidden="true" className="size-3.5" />
+      </a>
+    </section>
+  );
+}
 
 function HowItWorks() {
   return (
@@ -597,11 +652,15 @@ export async function BoardView({ network, dynamic = true }: { network: NetworkI
           <div className="space-y-8">
             <div>
               <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-accent-ink">
-                {network === "mainnet" ? "Zcash · Ironwood readiness" : "Testnet · rehearsal board"}
+                {network === "mainnet" ? "Independent Zcash privacy checks" : "Testnet · rehearsal board"}
               </p>
               <div className="mt-3">
                 <CyclingHeadline unit={unit} names={headlineNames} />
               </div>
+              <p className="mt-4 max-w-[52ch] text-pretty text-lg leading-7 text-foreground/90">
+                Not every exchange or wallet can send {unit} privately. We test each one with a real withdrawal and publish where it landed, so
+                you can check before you send yours.
+              </p>
               {network === "mainnet" && (
                 <div className="mt-4 max-w-[65ch] space-y-2 text-sm">
                   <div className="text-muted">
@@ -654,8 +713,9 @@ export async function BoardView({ network, dynamic = true }: { network: NetworkI
                 </div>
               )}
               <p className="mt-4 max-w-[65ch] text-pretty text-base text-muted">
-                We show how each answer was checked. An on-chain result includes a transaction id and a viewing key. A form check is a
-                screenshot. Anything we have not tested is labelled as someone else&apos;s claim.
+                We show how each answer was checked. An on-chain result includes a <Term k="txid">transaction id</Term> and a{" "}
+                <Term k="viewingKey">viewing key</Term>. A form check is a screenshot. Anything we have not tested is labelled as someone
+                else&apos;s claim.
               </p>
             </div>
             <div className="max-w-xl space-y-4">
@@ -707,6 +767,8 @@ export async function BoardView({ network, dynamic = true }: { network: NetworkI
           <LatestEvidence piece={latest} onchain={latestOnchain} rejected={rejectedForTrace} base={base} now={now} />
         </section>
         </div>
+
+        <QuickSteps unit={unit} />
 
         <ReadinessBar counts={counts} total={total} tested={tested.length} />
 

@@ -1,0 +1,7 @@
+# Found a security issue in Can I Shield? Please report it privately first.
+# Do not open a public GitHub issue for vulnerabilities.
+Contact: https://x.com/0xdavee_
+Expires: 2027-12-17T00:00:00.000Z
+Preferred-Languages: en
+Canonical: https://canishield.app/.well-known/security.txt
+Policy: https://canishield.app/terms
