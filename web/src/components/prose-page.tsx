@@ -1,6 +1,8 @@
 // Layout for the plain text pages (About, Privacy, Terms): a narrow reading
-// column, a section index on wide screens, and the date the page last changed.
+// column, an "On this page" index that marks the section being read (side
+// index on wide screens, sticky bar on phones), and the date the page last changed.
 import type { ReactNode } from "react";
+import { SectionBar, SectionIndex } from "./section-nav";
 
 export interface ProseSection {
   id: string;
@@ -22,6 +24,7 @@ export function ProsePage({
   updated: string;
   sections: ProseSection[];
 }) {
+  const links = sections.map(({ id, title }) => ({ id, title }));
   const [y, m, d] = updated.split("-").map(Number);
   const updatedLabel = new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" });
   return (
@@ -34,22 +37,20 @@ export function ProsePage({
           Last updated <time dateTime={updated}>{updatedLabel}</time>
         </p>
       </header>
-      <nav aria-label="On this page" className="hidden lg:block">
-        <ul className="sticky top-24 space-y-2 border-l border-line pl-4 text-sm">
-          {sections.map((s) => (
-            <li key={s.id}>
-              <a href={`#${s.id}`} className="text-muted transition-colors duration-150 hover:text-foreground">
-                {s.title}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </nav>
+      <SectionIndex sections={links} />
       <div className="min-w-0 space-y-12">
+        <SectionBar sections={links} />
         {sections.map((s) => (
-          <section key={s.id} id={s.id} aria-labelledby={`${s.id}-title`} className="scroll-mt-24">
-            <h2 id={`${s.id}-title`} className="text-xl font-semibold tracking-tight">
+          <section key={s.id} id={s.id} aria-labelledby={`${s.id}-title`} className="scroll-mt-32 lg:scroll-mt-24">
+            <h2 id={`${s.id}-title`} className="group flex items-baseline gap-2 text-xl font-semibold tracking-tight outline-none">
               {s.title}
+              <a
+                href={`#${s.id}`}
+                aria-label={`Link to ${s.title}`}
+                className="text-base font-normal text-subtle opacity-0 transition-opacity duration-150 hover:text-accent-ink focus-visible:opacity-100 group-hover:opacity-100"
+              >
+                #
+              </a>
             </h2>
             <div className="prose-cis mt-3 max-w-[68ch] space-y-3 text-[15px] leading-7 text-muted">{s.body}</div>
           </section>

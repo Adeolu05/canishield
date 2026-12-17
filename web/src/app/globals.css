@@ -170,9 +170,12 @@ body {
   font-feature-settings: "cv11", "ss01";
 }
 
-/* Anchored headings clear the sticky header. */
-[id] {
-  scroll-margin-top: 5rem;
+/* Anchored headings clear the sticky header. In the base layer, so a page can
+   set its own scroll-mt-* (the text pages also clear their sticky section bar). */
+@layer base {
+  [id] {
+    scroll-margin-top: 5rem;
+  }
 }
 
 /* Visible keyboard focus everywhere; mouse clicks stay quiet. In the base layer,
