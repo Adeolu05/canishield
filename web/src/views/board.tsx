@@ -658,11 +658,56 @@ export async function BoardView({ network, dynamic = true }: { network: NetworkI
                 <CyclingHeadline unit={unit} names={headlineNames} />
               </div>
               <p className="mt-4 max-w-[52ch] text-pretty text-lg leading-7 text-foreground/90">
-                Not every exchange or wallet can send {unit} privately. We test each one with a real withdrawal and publish where it landed, so
-                you can check before you send yours.
+                Not every exchange or wallet can send {unit} privately. We test each one with a real withdrawal and publish the proof.
               </p>
-              {network === "mainnet" && (
-                <div className="mt-4 max-w-[65ch] space-y-2 text-sm">
+            </div>
+            <div className="max-w-xl space-y-4">
+              <BoardSearch placeholder="Search Binance, Zingo, Trust Wallet…" />
+              {chips.length > 0 && (
+                <ul aria-label="Popular services" className="flex flex-wrap gap-2">
+                  {chips.map((c) => (
+                    <li key={c.slug}>
+                      <Link
+                        href={`${base}/services/${c.slug}`}
+                        className="inline-flex h-8 items-center rounded-full border border-line bg-surface px-4 text-xs font-medium text-muted transition-colors duration-150 hover:border-line-strong hover:text-foreground"
+                      >
+                        {c.name}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+            <div className="space-y-2">
+              <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-subtle">
+                <span>
+                  <span className="tabular-nums">{total}</span> services tracked
+                </span>
+                <span aria-hidden="true">·</span>
+                <span>
+                  <span className="tabular-nums">{verifiedCount}</span> verified on-chain
+                </span>
+                <span aria-hidden="true">·</span>
+                <ScannerWord network={network} />
+                <span aria-hidden="true" className="mx-1 h-3 w-px bg-line-strong max-sm:hidden" />
+                <Link
+                  href={testsOpen ? `${base}/test` : "/testnet/test"}
+                  className="inline-flex items-center gap-1 font-medium text-accent-ink underline-offset-4 hover:underline"
+                >
+                  {testsOpen ? "Run a test" : "Try a test on testnet"} <ArrowRight aria-hidden="true" className="size-3.5" />
+                </Link>
+              </p>
+              {/* Only when an exchange has paused ZEC right now; the Status tab covers the rest. */}
+              {network === "mainnet" && <LivePausedLink onlyUrgent />}
+            </div>
+          </div>
+          <LatestEvidence piece={latest} onchain={latestOnchain} rejected={rejectedForTrace} base={base} now={now} />
+        </section>
+        </div>
+
+        {network === "mainnet" && (
+          <section aria-label="Quick answer" className="flex flex-wrap items-start gap-x-6 gap-y-3 rounded-2xl border border-line bg-surface/60 px-4 py-4 text-sm sm:px-6">
+                <div className="min-w-0 flex-1 basis-80">
                   <div className="text-muted">
                     {whereLead(where)}{" "}
                     <details className="inline">
@@ -707,66 +752,12 @@ export async function BoardView({ network, dynamic = true }: { network: NetworkI
                       </div>
                     </details>
                   </div>
+                </div>
                   <p className="w-fit max-w-full rounded-full border border-line bg-surface px-3 py-1 text-xs leading-5 text-muted">
                     <span className="font-medium text-foreground">Workaround:</span> withdraw, then shield in {walletLink("zodl", "Zodl")} or {walletLink("zingo", "Zingo")}
                   </p>
-                </div>
-              )}
-              <p className="mt-4 max-w-[65ch] text-pretty text-base text-muted">
-                We show how each answer was checked. An on-chain result includes a <Term k="txid">transaction id</Term> and a{" "}
-                <Term k="viewingKey">viewing key</Term>. A form check is a screenshot. Anything we have not tested is labelled as someone
-                else&apos;s claim.
-              </p>
-            </div>
-            <div className="max-w-xl space-y-4">
-              <BoardSearch placeholder="Search Binance, Zingo, Trust Wallet…" />
-              {chips.length > 0 && (
-                <ul aria-label="Popular services" className="flex flex-wrap gap-2">
-                  {chips.map((c) => (
-                    <li key={c.slug}>
-                      <Link
-                        href={`${base}/services/${c.slug}`}
-                        className="inline-flex h-8 items-center rounded-full border border-line bg-surface px-4 text-xs font-medium text-muted transition-colors duration-150 hover:border-line-strong hover:text-foreground"
-                      >
-                        {c.name}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-            <div className="flex flex-wrap items-center gap-4">
-              <Link
-                href={testsOpen ? `${base}/test` : "/testnet/test"}
-                className="inline-flex h-11 items-center gap-2 rounded-lg bg-accent px-6 text-sm font-semibold text-[#18181b] transition-[filter] duration-150 hover:brightness-105"
-              >
-                {testsOpen ? "Run a test" : "Try a test on testnet"} <ArrowRight aria-hidden="true" className="size-4" />
-              </Link>
-              <a
-                href="#how-it-works"
-                className="inline-flex h-11 items-center gap-2 rounded-lg border border-line-strong px-6 text-sm font-medium text-foreground transition-colors duration-150 hover:bg-surface-2"
-              >
-                How verification works <ArrowDown aria-hidden="true" className="size-4" />
-              </a>
-            </div>
-            <div className="space-y-2">
-              <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-subtle">
-                <span>
-                  <span className="tabular-nums">{total}</span> services tracked
-                </span>
-                <span aria-hidden="true">·</span>
-                <span>
-                  <span className="tabular-nums">{verifiedCount}</span> verified on-chain
-                </span>
-                <span aria-hidden="true">·</span>
-                <ScannerWord network={network} />
-              </p>
-              {network === "mainnet" && <LivePausedLink />}
-            </div>
-          </div>
-          <LatestEvidence piece={latest} onchain={latestOnchain} rejected={rejectedForTrace} base={base} now={now} />
-        </section>
-        </div>
+          </section>
+        )}
 
         <QuickSteps unit={unit} />
 

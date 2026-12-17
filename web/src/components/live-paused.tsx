@@ -11,8 +11,8 @@ interface StatusExchange {
   withdrawals?: string;
 }
 
-/** The homepage's live line. Fetched in the browser so a cached page does not freeze a pause. */
-export function LivePausedLink() {
+/** The homepage's live line. Fetched in the browser so a cached page does not freeze a pause. With onlyUrgent, shows nothing unless ZEC is paused somewhere. */
+export function LivePausedLink({ onlyUrgent = false }: { onlyUrgent?: boolean } = {}) {
   const [paused, setPaused] = useState<string[] | null>(null);
   useEffect(() => {
     let cancelled = false;
@@ -36,6 +36,7 @@ export function LivePausedLink() {
 
   const names = paused ?? [];
   const urgent = names.length > 0;
+  if (onlyUrgent && !urgent) return null;
   return (
     <Link
       href="/status"
