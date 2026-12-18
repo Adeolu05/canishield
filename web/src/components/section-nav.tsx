@@ -60,7 +60,12 @@ function useActiveSection(ids: string[]) {
       schedule();
     };
     const fromHash = () => {
-      const id = decodeURIComponent(location.hash.slice(1));
+      let id = "";
+      try {
+        id = decodeURIComponent(location.hash.slice(1));
+      } catch {
+        // A malformed #fragment (e.g. "#%E0") is just not a section.
+      }
       if (ids.includes(id)) choose(id);
       schedule();
     };
