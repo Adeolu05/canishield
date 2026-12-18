@@ -1,6 +1,6 @@
 import "server-only";
 import { connection } from "next/server";
-import { and, arrayContains, asc, desc, eq, isNotNull, ne } from "drizzle-orm";
+import { and, arrayContains, asc, desc, eq, isNotNull, isNull, ne, or } from "drizzle-orm";
 import { atRequest, type ReadMode } from "./read-mode";
 import { fundingEvents, fundingStatus, outcomeReports, reports, researchClaims, services, tests, workerHeartbeats, type AddressType } from "@zecproof/db";
 import type { OutcomeRow } from "./outcome-record";
@@ -14,8 +14,15 @@ import { DEPOSIT_SERVICE_KINDS } from "./deposit-core";
 
 type Db = ReturnType<typeof getDb>;
 
-// Only tests whose receipt passed every check are evidence. A tester's
-// "rejected" mark becomes a community report instead (see markAddressRejected).
+/**
+ * A verified test counts as evidence unless a maintainer still has to review
+ * it ("held") or turned it down ("rejected"): a new mainnet result that would
+ * change what the board says waits for review (see worker/src/review.ts).
+ */
+const published = or(isNull(tests.review), eq(tests.review, "approved"));
+
+// Only tests whose receipt passed every check, and that are published, are evidence.
+// A tester's "rejected" mark becomes a community report instead (see markAddressRejected).
 const verifiedTests = (db: Db, network: NetworkId, serviceId?: string) =>
   db
     .select()
@@ -24,6 +31,7 @@ const verifiedTests = (db: Db, network: NetworkId, serviceId?: string) =>
       and(
         eq(tests.network, network),
         eq(tests.status, "received"),
+        published,
         serviceId ? eq(tests.serviceId, serviceId) : undefined,
       ),
     )
@@ -177,7 +185,7 @@ export async function getLatestProof(network: NetworkId, mode?: ReadMode) {
     .select({ test: tests, service: services })
     .from(tests)
     .innerJoin(services, eq(services.id, tests.serviceId))
-    .where(and(eq(tests.network, network), eq(tests.status, "received")))
+    .where(and(eq(tests.network, network), eq(tests.status, "received"), published))
     .orderBy(desc(tests.receivedAt))
     .limit(1);
   return row ?? null;

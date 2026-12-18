@@ -26,7 +26,7 @@ export default function AboutPage() {
           never have to take our word for it.
         </p>
       }
-      updated="2026-12-17"
+      updated="2026-12-18"
       sections={[
         {
           id: "why",
@@ -63,6 +63,11 @@ export default function AboutPage() {
               <li>
                 <strong>Double-checked.</strong> On Mainnet a result is marked verified only after 10 confirmations and an
                 independent block explorer check.
+              </li>
+              <li>
+                <strong>New results are reviewed.</strong> A payment proves money reached the address, not who sent it. So on Mainnet, a
+                result that would change what the board says about a service (its first result, a different answer, or its first after a
+                network upgrade) is checked by a maintainer before it counts. Repeats of what the board already shows go straight on.
               </li>
               <li>
                 <strong>The receipt is published.</strong> The transaction id and the viewing key go on the test page, so anyone can check it

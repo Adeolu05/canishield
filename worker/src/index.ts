@@ -11,7 +11,7 @@
 // finds it again by itself instead of needing a manual database rewind.
 import { setTimeout as sleep } from "node:timers/promises";
 import { and, asc, eq, gt, inArray, isNotNull, isNull, lt, sql } from "drizzle-orm";
-import { createDb, keyPool, tests, workerHeartbeats, type Db, type Test } from "@zecproof/db";
+import { createDb, keyPool, services, tests, workerHeartbeats, type Db, type Test } from "@zecproof/db";
 import { ConfigError, ENDPOINT_TIMEOUT_MS, POLL_INTERVAL_MS, loadConfigs, requireTestMnemonic, type WorkerConfig } from "./config";
 import { WrongChainError, closeEndpoints, openEndpoints, pickEndpoint, type HealthyEndpoint } from "./endpoints";
 import { confirmOnExplorer } from "./explorer";
@@ -22,6 +22,7 @@ import { findFirstReceipt } from "./scanner";
 import { recordBlocks } from "./blocks";
 import { statusStep } from "./status-step";
 import { LOW_KEYS, OpsAlerts } from "./ops-alerts";
+import { repeatsTheBoard } from "./review-store";
 import { depositStep } from "./deposit-step";
 
 const once = process.argv.includes("--once");
@@ -133,6 +134,40 @@ async function expireUnpaid(db: Db, cfg: WorkerConfig, endpoint: HealthyEndpoint
   }
 }
 
+/** How long an expired test's address is still watched: exchanges sometimes hold a withdrawal for days. */
+const LATE_WATCH_MS = 7 * 24 * 3600_000;
+/** Late watching is slow on purpose: every this many cycles (about 5 minutes), a few tests at a time. */
+const LATE_EVERY_CYCLES = 10;
+const LATE_PER_CYCLE = 25;
+
+/**
+ * Expired tests are still watched for a week. Their keys are used up anyway, so
+ * a withdrawal the service held past the deadline still counts (marked late).
+ * The tests watched least recently go first.
+ */
+async function scanLate(db: Db, cfg: WorkerConfig, endpoint: HealthyEndpoint) {
+  const watched = await db
+    .select()
+    .from(tests)
+    .where(
+      and(
+        eq(tests.network, cfg.network),
+        eq(tests.status, "expired"),
+        isNotNull(tests.ufvk),
+        isNotNull(tests.birthdayHeight),
+        gt(tests.expiresAt, new Date(Date.now() - LATE_WATCH_MS)),
+      ),
+    )
+    .orderBy(asc(tests.updatedAt))
+    .limit(LATE_PER_CYCLE);
+  const errors: string[] = [];
+  for (const test of watched) {
+    const r = await scanTest(db, cfg, endpoint, test);
+    if (r.kind === "error") errors.push(r.message);
+  }
+  return errors;
+}
+
 /** The visitor hash only limits how many tests one visitor starts; it is kept a day at most. */
 async function clearCreatorHashes(db: Db, cfg: WorkerConfig) {
   await db
@@ -166,6 +201,7 @@ type ScanResult = { kind: "seen" } | { kind: "none" } | { kind: "error"; message
  * every block since the address was made instead of only the new ones.
  */
 async function scanTest(db: Db, cfg: WorkerConfig, endpoint: HealthyEndpoint, test: Test, fromBirthday = false): Promise<ScanResult> {
+  const late = test.status === "expired";
   const { tip } = endpoint;
   try {
     const receipt = await findFirstReceipt(endpoint, cfg.network, fromBirthday ? { ...test, scannedToHeight: null } : test);
@@ -183,12 +219,13 @@ async function scanTest(db: Db, cfg: WorkerConfig, endpoint: HealthyEndpoint, te
           receivedMemo: receipt.memo ?? null,
           scannedToHeight: tip,
           error: null,
+          latePayment: late,
         })
-        .where(and(eq(tests.id, test.id), eq(tests.status, "awaiting_payment")));
+        .where(and(eq(tests.id, test.id), eq(tests.status, late ? "expired" : "awaiting_payment")));
       // After the receipt is safely written: timing only, never in its way.
       const blockTime = await blockTimeOrNull(endpoint, receipt.height);
       if (blockTime) await db.update(tests).set({ blockTime }).where(eq(tests.id, test.id));
-      console.log(`seen      ${test.id}  → ${receipt.pool.toUpperCase()}  height ${receipt.height}  txid ${receipt.txid}`);
+      console.log(`seen      ${test.id}  → ${receipt.pool.toUpperCase()}  height ${receipt.height}  txid ${receipt.txid}${late ? "  (after the deadline)" : ""}`);
       return { kind: "seen" };
     }
     await db.update(tests).set({ scannedToHeight: tip, error: null }).where(eq(tests.id, test.id));
@@ -281,6 +318,7 @@ async function confirmSeen(db: Db, cfg: WorkerConfig, endpoint: HealthyEndpoint,
       }
       explorerName = verdict.explorer;
     }
+    const held = cfg.network === "mainnet" && !(await repeatsTheBoard(db, cfg.network, test));
     await db
       .update(tests)
       .set({
@@ -289,9 +327,19 @@ async function confirmSeen(db: Db, cfg: WorkerConfig, endpoint: HealthyEndpoint,
         explorerName,
         explorerConfirmedAt: explorerName ? new Date() : null,
         error: null,
+        review: held ? "held" : null,
       })
       .where(eq(tests.id, test.id));
-    console.log(`verified  ${test.id}  ${confirmations} confirmations${explorerName ? `, confirmed on ${explorerName}` : ""}`);
+    console.log(`verified  ${test.id}  ${confirmations} confirmations${explorerName ? `, confirmed on ${explorerName}` : ""}${held ? "  (held for review)" : ""}`);
+    if (held) {
+      const [svc] = await db.select({ name: services.name }).from(services).where(eq(services.id, test.serviceId));
+      await ops.problem(
+        `review:${test.id}`,
+        true,
+        `a new result waits for your review: ${svc?.name ?? "a service"}, ${test.addressType} → ${test.receivedPool}.`,
+        `Test ${test.id}. List: npm run tests:review -w worker. Publish: npm run tests:review -w worker -- approve ${test.id}`,
+      );
+    }
   }
 }
 
@@ -316,6 +364,7 @@ async function runNetwork(db: Db, cfg: WorkerConfig) {
 
   const ops = new OpsAlerts(cfg.network);
   let rewound = false;
+  let cycle = 0;
   let lastUrl: string | undefined;
   for (;;) {
     let endpoint: HealthyEndpoint | undefined;
@@ -346,6 +395,7 @@ async function runNetwork(db: Db, cfg: WorkerConfig) {
         await heartbeat(db, cfg, endpoint);
         await assignPending(db, cfg, endpoint, mnemonic);
         const scanErrors = await scanAwaiting(db, cfg, endpoint);
+        if (cycle % LATE_EVERY_CYCLES === 0) scanErrors.push(...(await scanLate(db, cfg, endpoint)));
         await ops.lastingProblem("scan", scanErrors.length > 0, "open tests can't be scanned, so payments aren't being recorded", scanErrors[0]);
         await confirmSeen(db, cfg, endpoint, ops);
         await backfillBlockTimes(db, cfg, endpoint);
@@ -371,6 +421,7 @@ async function runNetwork(db: Db, cfg: WorkerConfig) {
     // short timeouts, catches its own errors. Last, so it never delays the scanner.
     await statusStep(db, cfg);
     if (once) break;
+    cycle++;
     await sleep(POLL_INTERVAL_MS);
   }
   closeEndpoints(endpoints);

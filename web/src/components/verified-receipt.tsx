@@ -79,7 +79,8 @@ function TypeOut({ text, active, delayMs }: { text: string; active: boolean; del
 export interface VerifiedReceiptProps {
   testId: string;
   serviceName: string;
-  serviceHref: string;
+  /** Omitted while the result isn't counted on the board (held for review or rejected). */
+  serviceHref?: string;
   addressTypeLabel: string;
   pool: Pool;
   amount: string | null;
@@ -166,9 +167,11 @@ export function VerifiedReceipt(p: VerifiedReceiptProps) {
           <BadgeCheck aria-hidden="true" className="size-4" />
           {p.explorerName ? `Confirmed on ${p.explorerName}` : "Verified on-chain"}
         </span>
-        <Link href={p.serviceHref} className="inline-flex items-center gap-1 font-medium text-accent-ink underline-offset-4 hover:underline">
-          See it on {p.serviceName}&apos;s evidence page <ArrowRight aria-hidden="true" className="size-3.5" />
-        </Link>
+        {p.serviceHref && (
+          <Link href={p.serviceHref} className="inline-flex items-center gap-1 font-medium text-accent-ink underline-offset-4 hover:underline">
+            See it on {p.serviceName}&apos;s evidence page <ArrowRight aria-hidden="true" className="size-3.5" />
+          </Link>
+        )}
       </div>
       <div className="mt-4 border-t border-dashed border-line-strong/60 pt-4">
         <ShareProof url={p.shareUrl} text={p.shareText} />
