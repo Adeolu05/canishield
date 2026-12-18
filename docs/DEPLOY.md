@@ -237,6 +237,8 @@ Remove-Item Env:DATABASE_URL
 
 Open the test page first and check the payment makes sense for that service (amount, time, and that you or a tester you trust really withdrew from it).
 
+**Retests wait 30 days.** On mainnet, the same service and address type can't be tested again until 30 days after its last verified result (a result waiting for review, or a payment still confirming, counts too; a rejected one doesn't). A network upgrade lifts it early: once it activates, the first test after it is open. The number is `RETEST_AFTER_DAYS` in `web/src/lib/retest-cooldown.ts`.
+
 **Late payments.** An expired test's address is still watched for 7 days, so a withdrawal a service held back still counts; its test page says it arrived late.
 
 **Turning it off again**: remove `ZECPROOF_ENABLE_MAINNET_TESTS` on Vercel and redeploy; remove the mainnet Railway service (or its `ZECPROOF_ALLOW_MAINNET`).

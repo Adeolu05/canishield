@@ -13,7 +13,8 @@ import { saveFormCheck } from "@/lib/form-check-store";
 import { parseRequestedAt } from "@/lib/timing";
 import { isTester, newTesterToken, setTesterCookie } from "@/lib/tester-token";
 import { OPEN_TESTS_COOKIE, STILL_OPEN, openTestKey, parseOpenTests, rememberOpenTest } from "@/lib/open-tests-core";
-import { BUSY_PARAM, TEST_LIMITS, startVerdict } from "@/lib/test-limits";
+import { BUSY_FRESH, BUSY_PARAM, TEST_LIMITS, startVerdict } from "@/lib/test-limits";
+import { cooldownFor } from "@/lib/retest-store";
 import { visitorHash } from "@/lib/visitor";
 
 const isAddressType = (v: unknown): v is AddressType =>
@@ -90,6 +91,11 @@ export async function createTest(formData: FormData) {
       if (recent) return { kind: "reuse", id: recent.id } as const;
     }
 
+    // The same service and address type isn't retested while its result is
+    // fresh (30 days, or until a network upgrade activates): it would only use up a key.
+    const fresh = await cooldownFor(tx, network, serviceId, type);
+    if (fresh) return { kind: "fresh" } as const;
+
     const since = (interval: "1 hour" | "24 hours") => gt(tests.createdAt, sql`now() - ${interval}::interval`);
     const n = async (where: SQL | undefined) =>
       (
@@ -128,6 +134,9 @@ export async function createTest(formData: FormData) {
 
   // redirect() throws, so it stays outside the transaction.
   if (started.kind === "reuse") redirect(`${basePath(network)}/test/${started.id}`);
+  if (started.kind === "fresh") {
+    redirect(`${basePath(network)}/test?busy=${BUSY_FRESH}&service=${encodeURIComponent(serviceId)}&type=${type}`);
+  }
   if (started.kind === "refused") {
     console.warn(`limits    ${network} test refused: ${started.verdict}`);
     redirect(`${basePath(network)}/test?busy=${BUSY_PARAM[started.verdict]}&service=${encodeURIComponent(serviceId)}`);

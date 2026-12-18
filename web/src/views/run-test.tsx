@@ -6,7 +6,10 @@ import { ADDRESS_TYPES, ADDRESS_TYPE_HINT, ADDRESS_TYPE_LABEL } from "@/lib/labe
 import { NETWORKS, basePath, canCreateTests, type NetworkId } from "@/lib/network";
 import { depositsEnabled } from "@/lib/deposit-checks";
 import { listServices } from "@/lib/queries";
-import { BUSY_PARAM } from "@/lib/test-limits";
+import { BUSY_FRESH, BUSY_PARAM } from "@/lib/test-limits";
+import { allCooldowns } from "@/lib/retest-store";
+import { getDb } from "@/lib/db";
+import { CooldownHint, type CooldownView } from "@/components/cooldown-hint";
 
 const BUSY_TEXT: Record<string, string> = {
   [BUSY_PARAM.pool]: "Every test address is in use right now. Please try again later.",
@@ -15,7 +18,19 @@ const BUSY_TEXT: Record<string, string> = {
   [BUSY_PARAM.everyone]: "A lot of tests started in the last hour. Please try again a little later.",
 };
 
-export async function RunTestView({ network, preselected, busy }: { network: NetworkId; preselected?: string; busy?: string }) {
+const longDay = (d: Date) => d.toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "UTC" });
+
+export async function RunTestView({
+  network,
+  preselected,
+  preselectedType,
+  busy,
+}: {
+  network: NetworkId;
+  preselected?: string;
+  preselectedType?: string;
+  busy?: string;
+}) {
   if (!canCreateTests(network)) {
     return (
       <div className="mx-auto max-w-xl space-y-4 rounded-xl border border-line bg-surface p-6 shadow-card">
@@ -32,6 +47,23 @@ export async function RunTestView({ network, preselected, busy }: { network: Net
   }
   const services = await listServices(network);
   const unit = NETWORKS[network].unit;
+  const base = basePath(network);
+  const cooldowns = await allCooldowns(getDb(), network);
+  const cooldownViews: Record<string, Record<string, CooldownView>> = {};
+  for (const [serviceId, byType] of Object.entries(cooldowns)) {
+    for (const [t, c] of Object.entries(byType)) {
+      if (!c) continue;
+      (cooldownViews[serviceId] ??= {})[t] = {
+        verifiedOn: longDay(c.verifiedAt),
+        opensOn: longDay(c.opensAt),
+        block: c.height.toLocaleString("en-US"),
+        href: c.testId ? `${base}/test/${c.testId}` : null,
+      };
+    }
+  }
+  const type = ADDRESS_TYPES.find((t) => t === preselectedType);
+  const freshNote = busy === BUSY_FRESH && preselected && type ? cooldownViews[preselected]?.[type] : undefined;
+  const serviceNames = Object.fromEntries(services.map((s) => [s.id, s.name]));
 
   return (
     <div className="mx-auto max-w-2xl space-y-8">
@@ -46,7 +78,32 @@ export async function RunTestView({ network, preselected, busy }: { network: Net
         </div>
       </div>
 
-      {busy && (
+      {busy === BUSY_FRESH && (
+        <p role="status" className="rounded-xl border border-line bg-surface-2 p-4 text-sm">
+          {freshNote && preselected && type ? (
+            <>
+              <strong className="font-semibold">
+                {serviceNames[preselected]} ({ADDRESS_TYPE_LABEL[type]}) {freshNote.href ? "was verified on" : "has a payment being checked since"}{" "}
+                {freshNote.verifiedOn}
+              </strong>
+              , in block {freshNote.block}. Every test uses up an address for good, so it can be retested from {freshNote.opensOn}, or sooner if a
+              network upgrade activates first.{" "}
+              {freshNote.href && (
+                <>
+                  <Link href={freshNote.href} className="font-medium underline underline-offset-2">
+                    See the proof
+                  </Link>
+                  .{" "}
+                </>
+              )}
+              You can pick another address type or service.
+            </>
+          ) : (
+            <>That service and address type was verified recently, so it can&apos;t be retested yet. Pick another address type or service.</>
+          )}
+        </p>
+      )}
+      {busy && busy !== BUSY_FRESH && (
         <p role="status" className="rounded-xl border border-line bg-surface-2 p-4 text-sm">
           {BUSY_TEXT[busy] ?? BUSY_TEXT[BUSY_PARAM.pool]}
           {network === "mainnet" && (
@@ -96,7 +153,13 @@ export async function RunTestView({ network, preselected, busy }: { network: Net
                 className="flex cursor-pointer flex-col gap-1 rounded-lg border border-line p-4 has-[:checked]:border-accent-ink has-[:checked]:bg-surface-2 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent-ink"
               >
                 <span className="flex items-center gap-2 text-sm font-medium">
-                  <input type="radio" name="addressType" value={t} defaultChecked={i === 0} className="accent-[var(--accent-ink)]" />
+                  <input
+                    type="radio"
+                    name="addressType"
+                    value={t}
+                    defaultChecked={type ? t === type : i === 0}
+                    className="accent-[var(--accent-ink)]"
+                  />
                   {ADDRESS_TYPE_LABEL[t]}
                 </span>
                 <span className="text-xs text-subtle">{ADDRESS_TYPE_HINT[t]}</span>
@@ -105,6 +168,8 @@ export async function RunTestView({ network, preselected, busy }: { network: Net
           </div>
           <p className="text-xs text-subtle">Sapling addresses aren&apos;t tested: since NU8, no new ZEC can enter the Sapling pool.</p>
         </fieldset>
+
+        {network === "mainnet" && <CooldownHint cooldowns={cooldownViews} labels={serviceNames} alreadyShown={freshNote ? `${preselected}|${type}` : undefined} />}
 
         <SubmitOnce
           label="Generate test address"
