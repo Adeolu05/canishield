@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ProsePage } from "@/components/prose-page";
 import { CopyButton } from "@/components/copy-button";
+import { TryLiveList } from "@/components/try-live-list";
 import { BRAND, CONTACT } from "@/lib/brand";
 import { SITE_URL } from "@/lib/site";
 import { VERDICT_MEANING, WALLET_LIST_FORMAT, type Verdict } from "@/lib/wallet-list";
@@ -29,6 +30,7 @@ const sendsPrivately = exchanges.filter((s) => s.verdict === "private");
 
 const SAMPLE = `{
   "format": "${WALLET_LIST_FORMAT}",
+  "source": { "name": "${BRAND.name}", "url": "${SITE_URL}", "docs": "${SITE_URL}/developers" },
   "generatedAt": "2026-12-17T21:00:00.000Z",
   "network": "mainnet",
   "verdicts": { "private": "…", "public_only": "…", "refused": "…", "no_proof": "…" },
@@ -167,6 +169,7 @@ export default function DevelopersPage() {
               </div>
               <p>A sample response:</p>
               <Code code={SAMPLE} label="sample response" />
+              <TryLiveList />
             </>
           ),
         },

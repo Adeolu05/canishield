@@ -2,7 +2,7 @@
 // column, an "On this page" index that marks the section being read (side
 // index on wide screens, sticky bar on phones), and the date the page last changed.
 import type { ReactNode } from "react";
-import { SectionBar, SectionIndex } from "./section-nav";
+import { HeadingLink, SectionBar, SectionIndex } from "./section-nav";
 
 export interface ProseSection {
   id: string;
@@ -42,16 +42,13 @@ export function ProsePage({
         <SectionBar sections={links} />
         {sections.map((s) => (
           <section key={s.id} id={s.id} aria-labelledby={`${s.id}-title`} className="scroll-mt-32 lg:scroll-mt-24">
-            <h2 id={`${s.id}-title`} className="group flex items-baseline gap-2 text-xl font-semibold tracking-tight outline-none">
-              {s.title}
-              <a
-                href={`#${s.id}`}
-                aria-label={`Link to ${s.title}`}
-                className="text-base font-normal text-subtle opacity-0 transition-opacity duration-150 hover:text-accent-ink focus-visible:opacity-100 group-hover:opacity-100"
-              >
-                #
-              </a>
-            </h2>
+            {/* The # sits beside the heading, not in it, so the heading's name stays just its title. */}
+            <div className="group flex items-baseline gap-2">
+              <h2 id={`${s.id}-title`} className="text-xl font-semibold tracking-tight outline-none">
+                {s.title}
+              </h2>
+              <HeadingLink id={s.id} title={s.title} />
+            </div>
             <div className="prose-cis mt-3 max-w-[68ch] space-y-3 text-[15px] leading-7 text-muted">{s.body}</div>
           </section>
         ))}

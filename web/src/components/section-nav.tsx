@@ -2,7 +2,8 @@
 
 // "On this page" for the text pages: a side index on wide screens and a sticky
 // bar on phones, both marking the section being read.
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { ChevronDown } from "lucide-react";
 import { activeSection } from "@/lib/active-section";
 
@@ -207,4 +208,63 @@ export function SectionBar({ sections }: { sections: SectionLink[] }) {
 function useStableIds(sections: SectionLink[]) {
   const key = sections.map((s) => s.id).join("|");
   return useMemo(() => key.split("|"), [key]);
+}
+
+/** The "#" beside a section heading: copies a link to that section and says so. */
+export function HeadingLink({ id, title }: { id: string; title: string }) {
+  const [note, setNote] = useState<string | null>(null);
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  async function onClick(e: React.MouseEvent<HTMLAnchorElement>) {
+    if (!plainClick(e)) return;
+    e.preventDefault();
+    history.replaceState(null, "", `#${id}`);
+    let copied = false;
+    try {
+      await navigator.clipboard.writeText(`${location.origin}${location.pathname}#${id}`);
+      copied = true;
+    } catch {
+      // Clipboard blocked: the link is still in the address bar.
+    }
+    setNote(copied ? "Link to this section copied" : "Link is in the address bar");
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setNote(null), 2000);
+  }
+
+  return (
+    <>
+      <a
+        href={`#${id}`}
+        onClick={onClick}
+        aria-label={`Copy a link to ${title}`}
+        className="text-base font-normal text-subtle opacity-0 transition-opacity duration-150 hover:text-accent-ink focus-visible:opacity-100 group-hover:opacity-100"
+      >
+        #
+      </a>
+      {/* Outside the heading, so the message never becomes part of its name. */}
+      {mounted &&
+        createPortal(
+          <>
+            <span role="status" aria-live="polite" className="sr-only">
+              {note ?? ""}
+            </span>
+            {note && (
+              <span
+                aria-hidden="true"
+                className="pointer-events-none fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full bg-foreground px-4 py-2 text-sm font-medium text-background shadow-lg"
+              >
+                {note}
+              </span>
+            )}
+          </>,
+          document.body,
+        )}
+    </>
+  );
 }
