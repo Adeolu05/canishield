@@ -49,6 +49,9 @@ export function startVerdict(limits: TestLimits, c: StartCounts): StartVerdict {
 /** The `busy` query value the form page reads, per verdict. */
 export const BUSY_PARAM: Record<Exclude<StartVerdict, "ok">, string> = { pool: "1", visitor: "you", everyone: "all" };
 
+/** The `busy` value when the same service and address type was verified recently (see retest-cooldown.ts). */
+export const BUSY_FRESH = "fresh";
+
 /**
  * The part of a client address that stands for one visitor: an IPv4 address,
  * or the /64 network of an IPv6 address (one home or phone usually holds a

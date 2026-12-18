@@ -70,6 +70,11 @@ export default function AboutPage() {
                 network upgrade) is checked by a maintainer before it counts. Repeats of what the board already shows go straight on.
               </li>
               <li>
+                <strong>Retests wait 30 days.</strong> Every Mainnet test uses up an address for good, so the same service and address type
+                is tested again 30 days after its last verified result, or sooner when a network upgrade activates, the moment shielded
+                sending is most likely to break.
+              </li>
+              <li>
                 <strong>The receipt is published.</strong> The transaction id and the viewing key go on the test page, so anyone can check it
                 again.
               </li>
