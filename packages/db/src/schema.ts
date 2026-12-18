@@ -241,6 +241,10 @@ export const tests = pgTable(
     // created the test. Only that browser can add the request time; the token
     // itself is never stored. NULL for tests created before this existed.
     testerTokenHash: text("tester_token_hash"),
+    // Keyed hash of the starting visitor's network address (IPv6 by /64), only
+    // to limit how many tests one visitor starts. The worker clears it after
+    // 24 h. NULL once cleared, and for tests from before this existed.
+    creatorHash: text("creator_hash"),
 
     testerNote: text("tester_note"),
     error: text("error"),

@@ -170,9 +170,12 @@ body {
   font-feature-settings: "cv11", "ss01";
 }
 
-/* Anchored headings clear the sticky header. */
-[id] {
-  scroll-margin-top: 5rem;
+/* Anchored headings clear the sticky header. In the base layer, so a page can
+   set its own scroll-mt-* (the text pages also clear their sticky section bar). */
+@layer base {
+  [id] {
+    scroll-margin-top: 5rem;
+  }
 }
 
 /* Visible keyboard focus everywhere; mouse clicks stay quiet. In the base layer,
@@ -343,4 +346,41 @@ body {
   z-index: -1;
   background: color-mix(in oklab, var(--surface-2) 55%, transparent);
   border-block: 1px solid var(--line);
+}
+
+/* Plain text pages (About, Privacy, Terms): readable links and lists. */
+.prose-cis a {
+  color: var(--fg);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: var(--line-strong);
+}
+.prose-cis a:hover {
+  text-decoration-color: var(--accent);
+}
+.prose-cis strong {
+  color: var(--fg);
+  font-weight: 600;
+}
+.prose-cis ul {
+  list-style: disc;
+  padding-left: 1.25rem;
+}
+.prose-cis ol {
+  list-style: decimal;
+  padding-left: 1.25rem;
+}
+.prose-cis li + li {
+  margin-top: 0.375rem;
+}
+
+/* The homepage's living dot field: strongest around the proof card, fading
+   toward the bottom and lighter behind the headline so text stays crisp. */
+.zp-field {
+  mask-image: radial-gradient(ellipse 90% 100% at 68% 35%, black 35%, transparent 88%);
+}
+
+/* First-visit chip: hidden before first paint once dismissed (see new-here.tsx). */
+[data-newhere="seen"] .zp-newhere-chip {
+  display: none;
 }

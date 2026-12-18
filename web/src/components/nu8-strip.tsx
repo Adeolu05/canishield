@@ -12,7 +12,8 @@ export function Nu8Strip() {
       <span className="inline-flex h-6 items-center rounded-full bg-accent px-2 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#18181b]">NU8</span>
       <span className="min-w-0 flex-1 text-muted">
         <span className="font-medium text-foreground">NU8 is live</span> since block{" "}
-        <span className="tabular-nums">{NU8_MAINNET_HEIGHT.toLocaleString("en-US")}</span>. Results dated before it were tested before the upgrade.
+        <span className="tabular-nums">{NU8_MAINNET_HEIGHT.toLocaleString("en-US")}</span>.
+        <span className="max-sm:hidden"> Results dated before it were tested before the upgrade.</span>
       </span>
       <span className="inline-flex items-center gap-1 font-medium text-accent-ink">
         What changed

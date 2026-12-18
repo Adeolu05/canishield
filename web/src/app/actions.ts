@@ -3,7 +3,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { refresh } from "next/cache";
-import { and, arrayContains, count, eq, isNull } from "drizzle-orm";
+import { and, arrayContains, count, desc, eq, gt, inArray, isNull, sql, type SQL } from "drizzle-orm";
 import { keyPool, reports, services, tests, addressType, type AddressType } from "@zecproof/db";
 import { isNetworkId } from "@zecproof/zcash/networks";
 import { getDb } from "@/lib/db";
@@ -12,7 +12,9 @@ import { EVIDENCE_MAX_BYTES, canLogFormChecks, checkEvidence, parseFormCheck } f
 import { saveFormCheck } from "@/lib/form-check-store";
 import { parseRequestedAt } from "@/lib/timing";
 import { isTester, newTesterToken, setTesterCookie } from "@/lib/tester-token";
-import { OPEN_TESTS_COOKIE, STILL_OPEN, openTestKey, parseOpenTests, poolIsFull, rememberOpenTest } from "@/lib/open-tests-core";
+import { OPEN_TESTS_COOKIE, STILL_OPEN, openTestKey, parseOpenTests, rememberOpenTest } from "@/lib/open-tests-core";
+import { BUSY_PARAM, TEST_LIMITS, startVerdict } from "@/lib/test-limits";
+import { visitorHash } from "@/lib/visitor";
 
 const isAddressType = (v: unknown): v is AddressType =>
   typeof v === "string" && (addressType.enumValues as readonly string[]).includes(v);
@@ -59,21 +61,78 @@ export async function createTest(formData: FormData) {
     }
   }
 
-  // Mainnet keys come from a fixed, offline-made pool: don't queue more tests
-  // than there are keys left to give them.
-  if (network === "mainnet") {
-    const [[{ waiting }], [{ available }]] = await Promise.all([
-      db.select({ waiting: count() }).from(tests).where(and(eq(tests.network, network), eq(tests.status, "pending"))),
-      db.select({ available: count() }).from(keyPool).where(and(eq(keyPool.network, network), eq(keyPool.status, "available"))),
-    ]);
-    if (poolIsFull(waiting, available)) redirect(`${basePath(network)}/test?busy=1`);
-  }
-
+  // Every check and the insert run under one lock per network, so a double
+  // click, several tabs or many browsers at once can't all pass the checks
+  // before any of them is counted (that let 8 browsers queue 7 tests for 3 keys).
+  const visitor = await visitorHash();
   const { token, hash } = newTesterToken();
-  const [test] = await db
-    .insert(tests)
-    .values({ network, serviceId, addressType: type, testerTokenHash: hash })
-    .returning({ id: tests.id });
+  const started = await db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`create-test:${network}`}))`);
+
+    // The same visitor asking again within minutes (a second tab, a private
+    // window) gets the test they just started instead of using up another key.
+    if (visitor) {
+      const [recent] = await tx
+        .select({ id: tests.id })
+        .from(tests)
+        .where(
+          and(
+            eq(tests.network, network),
+            eq(tests.creatorHash, visitor),
+            eq(tests.serviceId, serviceId),
+            eq(tests.addressType, type),
+            inArray(tests.status, ["pending", "awaiting_payment"]),
+            gt(tests.createdAt, sql`now() - interval '10 minutes'`),
+          ),
+        )
+        .orderBy(desc(tests.createdAt))
+        .limit(1);
+      if (recent) return { kind: "reuse", id: recent.id } as const;
+    }
+
+    const since = (interval: "1 hour" | "24 hours") => gt(tests.createdAt, sql`now() - ${interval}::interval`);
+    const n = async (where: SQL | undefined) =>
+      (
+        await tx
+          .select({ n: count() })
+          .from(tests)
+          .where(and(eq(tests.network, network), where))
+      )[0].n;
+    // Mainnet keys come from a fixed, offline-made pool: never queue more tests than keys left.
+    const pool =
+      network === "mainnet"
+        ? {
+            waiting: await n(eq(tests.status, "pending")),
+            available: (
+              await tx
+                .select({ n: count() })
+                .from(keyPool)
+                .where(and(eq(keyPool.network, network), eq(keyPool.status, "available")))
+            )[0].n,
+          }
+        : { waiting: 0, available: Number.POSITIVE_INFINITY };
+    const verdict = startVerdict(TEST_LIMITS[network], {
+      ...pool,
+      allLastHour: await n(since("1 hour")),
+      visitorLastHour: visitor ? await n(and(eq(tests.creatorHash, visitor), since("1 hour"))) : null,
+      visitorLastDay: visitor ? await n(and(eq(tests.creatorHash, visitor), since("24 hours"))) : null,
+    });
+    if (verdict !== "ok") return { kind: "refused", verdict } as const;
+
+    const [row] = await tx
+      .insert(tests)
+      .values({ network, serviceId, addressType: type, testerTokenHash: hash, creatorHash: visitor })
+      .returning({ id: tests.id });
+    return { kind: "created", id: row.id } as const;
+  });
+
+  // redirect() throws, so it stays outside the transaction.
+  if (started.kind === "reuse") redirect(`${basePath(network)}/test/${started.id}`);
+  if (started.kind === "refused") {
+    console.warn(`limits    ${network} test refused: ${started.verdict}`);
+    redirect(`${basePath(network)}/test?busy=${BUSY_PARAM[started.verdict]}&service=${encodeURIComponent(serviceId)}`);
+  }
+  const test = { id: started.id };
   await setTesterCookie(test.id, token, `${basePath(network)}/test/${test.id}`);
   jar.set(OPEN_TESTS_COOKIE, JSON.stringify(rememberOpenTest(open, openKey, test.id)), {
     httpOnly: true,
@@ -115,9 +174,15 @@ export async function logFormCheck(_prev: FormCheckState, formData: FormData): P
  * on-chain, so it closes the test and files a community report for review.
  */
 export async function markAddressRejected(testId: string, formData: FormData) {
-  const note = optionalText(formData.get("note"));
+  const note = optionalText(formData.get("note"))?.slice(0, 300) ?? null;
   const evidenceUrl = optionalUrl(formData.get("evidenceUrl"));
-  await getDb().transaction(async (tx) => {
+  if (evidenceUrl && evidenceUrl.length > 500) return;
+  const db = getDb();
+  // Only the browser that started the test may close it: anyone else with the
+  // link could otherwise end someone's live test and file a report in its name.
+  const [owner] = await db.select({ hash: tests.testerTokenHash }).from(tests).where(eq(tests.id, testId));
+  if (!owner || !(await isTester(testId, owner.hash))) return;
+  await db.transaction(async (tx) => {
     const [test] = await tx
       .update(tests)
       .set({ status: "address_rejected", testerNote: note })
@@ -150,7 +215,8 @@ export async function setRequestedAt(testId: string, _prev: RequestedAtState, fo
   const db = getDb();
   const [test] = await db.select().from(tests).where(eq(tests.id, testId));
   if (!test) return { error: "Test not found." };
-  if (!(await isTester(test.id, test.testerTokenHash))) return { error: "Only the browser that started this test can add its request time." };
+  if (!(await isTester(test.id, test.testerTokenHash)))
+    return { error: "Only the browser that started this test can add its request time." };
   if (!["awaiting_payment", "confirming", "received"].includes(test.status)) return { error: "This test is closed." };
   if (test.requestedAt) return { error: "The request time is already recorded." };
   const parsed = parseRequestedAt(optionalText(formData.get("requestedAtLocal")), optionalText(formData.get("tzOffset")), test);

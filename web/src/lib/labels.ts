@@ -17,7 +17,7 @@ export const ADDRESS_TYPE_TECHNICAL: Record<AddressType, string> = {
 
 export const ADDRESS_TYPE_HINT: Record<AddressType, string> = {
   ironwood_ua: "Ironwood-only unified address. Only the current shielded receiver.",
-  full_ua: "Full unified address. A shielded receiver and a transparent one. No Sapling receiver yet.",
+  full_ua: "Full unified address. A shielded receiver and a transparent one. No Sapling receiver.",
   transparent: "A normal t-address (t1 on mainnet, tm on testnet).",
 };
 

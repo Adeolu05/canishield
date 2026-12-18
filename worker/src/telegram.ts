@@ -1,4 +1,5 @@
-// Optional Telegram alerts for confirmed ZEC deposit/withdrawal changes.
+// Optional Telegram alerts: confirmed ZEC deposit/withdrawal changes here, and
+// operator alerts from ops-alerts.ts.
 // Off unless both TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID are set. The token
 // is only ever put in the request URL: never logged, never in an error message.
 import { and, asc, eq, gt, isNull, lte } from "drizzle-orm";
@@ -66,7 +67,7 @@ export async function notifyEvents(db: Db, env: Record<string, string | undefine
       .limit(PER_RUN);
 
     for (const e of pending) {
-      const sent = await send(cfg, alertText(e), fetchFn);
+      const sent = await sendTelegram(cfg, alertText(e), fetchFn);
       if (!sent.ok) {
         console.error(`telegram  send failed (${sent.reason}); will retry next run`);
         break; // keep the order: try again later rather than skip ahead
@@ -79,7 +80,7 @@ export async function notifyEvents(db: Db, env: Record<string, string | undefine
   }
 }
 
-async function send(cfg: { token: string; chat: string }, text: string, fetchFn: Fetch): Promise<{ ok: true } | { ok: false; reason: string }> {
+export async function sendTelegram(cfg: { token: string; chat: string }, text: string, fetchFn: Fetch): Promise<{ ok: true } | { ok: false; reason: string }> {
   try {
     const res = await (fetchFn as (u: string, i: RequestInit) => Promise<Response>)(`https://api.telegram.org/bot${cfg.token}/sendMessage`, {
       method: "POST",

@@ -89,6 +89,7 @@ export async function TestStatusView({ network, id }: { network: NetworkId; id: 
   const base = basePath(network);
   const live = test.status === "pending" || test.status === "awaiting_payment" || test.status === "confirming";
   const ended = test.status === "address_rejected" || test.status === "expired" || test.status === "failed";
+  const tester = await isTester(test.id, test.testerTokenHash);
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
@@ -174,30 +175,32 @@ export async function TestStatusView({ network, id }: { network: NetworkId; id: 
 
           {test.error && <p className="text-xs text-bad">Scanner error (will retry): {test.error}</p>}
 
-          <details className="rounded-xl border border-line bg-surface p-4 shadow-card">
-            <summary className="cursor-pointer text-sm font-semibold">Did the service refuse this address?</summary>
-            <form action={markAddressRejected.bind(null, test.id)} className="mt-4 space-y-4">
-              <p className="text-xs text-subtle">
-                This can&apos;t be proven on-chain, so it is filed as a community report and reviewed. Reports are published under CC BY
-                4.0.
-              </p>
-              <div className="space-y-1">
-                <label htmlFor="note" className="text-xs font-medium">
-                  Error message (optional)
-                </label>
-                <input id="note" name="note" placeholder="e.g. “Enter a valid address”" className="h-10 w-full rounded-lg border border-line-strong bg-surface px-4 text-sm" />
-              </div>
-              <div className="space-y-1">
-                <label htmlFor="evidenceUrl" className="text-xs font-medium">
-                  Screenshot link (optional)
-                </label>
-                <input id="evidenceUrl" name="evidenceUrl" type="url" placeholder="https://…" className="h-10 w-full rounded-lg border border-line-strong bg-surface px-4 text-sm" />
-              </div>
-              <button type="submit" className="rounded-lg border border-line-strong px-4 py-2 text-sm font-medium transition-colors duration-150 hover:bg-surface-2">
-                Mark address as rejected
-              </button>
-            </form>
-          </details>
+          {tester && (
+            <details className="rounded-xl border border-line bg-surface p-4 shadow-card">
+              <summary className="cursor-pointer text-sm font-semibold">Did the service refuse this address?</summary>
+              <form action={markAddressRejected.bind(null, test.id)} className="mt-4 space-y-4">
+                <p className="text-xs text-subtle">
+                  This can&apos;t be proven on-chain, so it is filed as a community report and reviewed. Reports are published under CC BY
+                  4.0.
+                </p>
+                <div className="space-y-1">
+                  <label htmlFor="note" className="text-xs font-medium">
+                    Error message (optional)
+                  </label>
+                  <input id="note" name="note" maxLength={300} placeholder="e.g. “Enter a valid address”" className="h-10 w-full rounded-lg border border-line-strong bg-surface px-4 text-sm" />
+                </div>
+                <div className="space-y-1">
+                  <label htmlFor="evidenceUrl" className="text-xs font-medium">
+                    Screenshot link (optional)
+                  </label>
+                  <input id="evidenceUrl" name="evidenceUrl" type="url" maxLength={500} placeholder="https://…" className="h-10 w-full rounded-lg border border-line-strong bg-surface px-4 text-sm" />
+                </div>
+                <button type="submit" className="rounded-lg border border-line-strong px-4 py-2 text-sm font-medium transition-colors duration-150 hover:bg-surface-2">
+                  Mark address as rejected
+                </button>
+              </form>
+            </details>
+          )}
         </>
       )}
 
@@ -266,7 +269,7 @@ export async function TestStatusView({ network, id }: { network: NetworkId; id: 
         </Panel>
       )}
 
-      <Timing test={test} serviceName={service.name} canEdit={await isTester(test.id, test.testerTokenHash)} />
+      <Timing test={test} serviceName={service.name} canEdit={tester} />
 
       <Link href={`${base}/services/${service.slug}`} className="inline-flex items-center gap-1 text-sm text-muted hover:text-foreground">
         All evidence for {service.name} <ArrowRight aria-hidden="true" className="size-4" />

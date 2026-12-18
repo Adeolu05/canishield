@@ -65,7 +65,9 @@ function TypeOut({ text, active, delayMs }: { text: string; active: boolean; del
   }, [active, delayMs, text.length]);
   const n = active ? shown : text.length;
   return (
-    <span className="hash" aria-label={text}>
+    <span className="hash">
+      {/* Screen readers get the whole value at once; the typing effect is visual only. */}
+      <span className="sr-only">{text}</span>
       <span aria-hidden="true">{text.slice(0, n)}</span>
       {n < text.length && (
         <span aria-hidden="true" className="ml-px inline-block h-[1.1em] w-[0.5ch] translate-y-[2px] bg-accent-ink/70" />

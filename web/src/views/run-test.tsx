@@ -6,8 +6,16 @@ import { ADDRESS_TYPES, ADDRESS_TYPE_HINT, ADDRESS_TYPE_LABEL } from "@/lib/labe
 import { NETWORKS, basePath, canCreateTests, type NetworkId } from "@/lib/network";
 import { depositsEnabled } from "@/lib/deposit-checks";
 import { listServices } from "@/lib/queries";
+import { BUSY_PARAM } from "@/lib/test-limits";
 
-export async function RunTestView({ network, preselected, busy }: { network: NetworkId; preselected?: string; busy?: boolean }) {
+const BUSY_TEXT: Record<string, string> = {
+  [BUSY_PARAM.pool]: "Every test address is in use right now. Please try again later.",
+  [BUSY_PARAM.visitor]:
+    "You've started several tests recently. Each one uses up an address for good, so please finish those first or try again later.",
+  [BUSY_PARAM.everyone]: "A lot of tests started in the last hour. Please try again a little later.",
+};
+
+export async function RunTestView({ network, preselected, busy }: { network: NetworkId; preselected?: string; busy?: string }) {
   if (!canCreateTests(network)) {
     return (
       <div className="mx-auto max-w-xl space-y-4 rounded-xl border border-line bg-surface p-6 shadow-card">
@@ -32,15 +40,25 @@ export async function RunTestView({ network, preselected, busy }: { network: Net
         <div>
           <h1 className="text-3xl font-semibold tracking-tight">Run a test</h1>
           <p className="mt-2 text-pretty text-muted">
-            Pick a service and an address type. You&apos;ll get a fresh, throwaway address; send the smallest amount of {unit} the
-            service allows, and the scanner records which pool it lands in, with the txid and block.
+            Pick a service and an address type. You&apos;ll get a fresh, throwaway address; send the smallest amount of {unit} the service
+            allows, and the scanner records which pool it lands in, with the txid and block.
           </p>
         </div>
       </div>
 
       {busy && (
         <p role="status" className="rounded-xl border border-line bg-surface-2 p-4 text-sm">
-          Every test address is in use right now. Please try again later, or use the testnet meanwhile.
+          {BUSY_TEXT[busy] ?? BUSY_TEXT[BUSY_PARAM.pool]}
+          {network === "mainnet" && (
+            <>
+              {" "}
+              You can try the whole flow on the{" "}
+              <Link href="/testnet/test" className="font-medium underline underline-offset-2">
+                testnet
+              </Link>{" "}
+              meanwhile.
+            </>
+          )}
         </p>
       )}
 
@@ -85,7 +103,7 @@ export async function RunTestView({ network, preselected, busy }: { network: Net
               </label>
             ))}
           </div>
-          <p className="text-xs text-subtle">Sapling-only addresses are coming later.</p>
+          <p className="text-xs text-subtle">Sapling addresses aren&apos;t tested: since NU8, no new ZEC can enter the Sapling pool.</p>
         </fieldset>
 
         <SubmitOnce

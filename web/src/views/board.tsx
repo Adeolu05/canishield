@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowDown, ArrowRight, BadgeCheck, Braces, Clock, FileCode, FileText, KeyRound, ScanSearch, Send, Users } from "lucide-react";
+import { ArrowRight, BadgeCheck, Braces, Clock, FileCode, FileText, Users } from "lucide-react";
 import type { AddressType, Pool, Report, Test } from "@zecproof/db";
 import type { Readiness } from "@/lib/evidence";
 import { LISTED_CLAIM, STALE_AFTER_DAYS, reportDate, testDate } from "@/lib/evidence";
@@ -37,6 +37,11 @@ import { TexResearch } from "@/components/tex-research";
 import { ShareProof } from "@/components/share";
 import { ServiceIcon } from "@/components/service-icon";
 import { CyclingHeadline } from "@/components/cycling-headline";
+import { Term } from "@/components/term";
+import { upgradeSide } from "@/lib/upgrade";
+import { NU8_MAINNET_HEIGHT } from "@/lib/nu8";
+import { ShieldField } from "@/components/shield-field";
+import { NewHere, NewHereChip } from "@/components/new-here";
 import { ScannerWord } from "@/components/scanner-word";
 import { CopyButton } from "@/components/copy-button";
 import { RelativeTime } from "@/components/live";
@@ -53,6 +58,14 @@ const BAR_FILL: Record<Tone, string> = {
   neutral: "bg-line",
 };
 
+/** The readiness buckets in plain words, for the summary tiles. Same counts as the bar. */
+const PLAIN_GROUPS: { keys: Readiness[]; label: string; hint: string; tone: Tone; icon: "shield-check" | "eye" | "x-circle" | "circle-dashed" }[] = [
+  { keys: ["ironwood", "shielded_other"], label: "Sends privately", hint: "Withdraw straight to a shielded wallet.", tone: "ok", icon: "shield-check" },
+  { keys: ["transparent_only"], label: "Public only", hint: "Arrives in public view. Shield it after.", tone: "warn", icon: "eye" },
+  { keys: ["rejected"], label: "Refused", hint: "Rejected a shielded address.", tone: "bad", icon: "x-circle" },
+  { keys: ["untested"], label: "No shielded proof yet", hint: "No shielded withdrawal tested yet.", tone: "neutral", icon: "circle-dashed" },
+];
+
 function ReadinessBar({ counts, total, tested }: { counts: Record<Readiness, number>; total: number; tested: number }) {
   const shown = READINESS_ORDER.filter((k) => k !== "shielded_other" || counts[k] > 0);
   const summary = shown.map((k) => `${counts[k]} ${READINESS_VISUAL[k].label.toLowerCase()}`).join(", ");
@@ -62,7 +75,9 @@ function ReadinessBar({ counts, total, tested }: { counts: Record<Readiness, num
         <h2 id="readiness-title" className="text-lg font-semibold tracking-tight">
           <span className="tabular-nums">{tested}</span> of <span className="tabular-nums">{total}</span> services tested
         </h2>
-        <p className="text-xs text-subtle">Ironwood readiness, from on-chain and community evidence</p>
+        <p className="text-xs text-subtle">
+          <Term k="ironwood" /> readiness, from on-chain and community evidence
+        </p>
       </div>
       <div role="img" aria-label={`Ironwood readiness: ${summary}`} className="flex h-2 w-full gap-0.5 overflow-hidden rounded-full bg-surface-2">
         {shown
@@ -76,20 +91,26 @@ function ReadinessBar({ counts, total, tested }: { counts: Record<Readiness, num
             />
           ))}
       </div>
-      <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
-        {shown.map((k) => (
-          <li key={k}>
-            {/* Each count jumps to its list. */}
-            <a
-              href={k === "untested" ? "#untested-title" : "#tested-title"}
-              className="inline-flex items-center gap-2 rounded-md underline-offset-4 transition-colors duration-150 hover:text-foreground hover:underline"
-            >
-              <StatusIcon icon={READINESS_VISUAL[k].icon} className={`size-4 ${TONE_TEXT[READINESS_VISUAL[k].tone]}`} />
-              <span className="text-muted">{READINESS_VISUAL[k].label}</span>
-              <span className="font-semibold tabular-nums">{counts[k]}</span>
-            </a>
-          </li>
-        ))}
+      {/* Plain summary first; the technical labels are under "What do these mean?". */}
+      <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {PLAIN_GROUPS.map((g) => {
+          const n = g.keys.reduce((sum, k) => sum + counts[k], 0);
+          return (
+            <li key={g.label}>
+              <a
+                href={g.keys.includes("untested") ? "#untested-title" : "#tested-title"}
+                className="flex h-full flex-col gap-1 rounded-xl border border-line bg-surface p-4 transition-colors duration-150 hover:border-line-strong"
+              >
+                <span className="flex items-center gap-2">
+                  <StatusIcon icon={g.icon} className={`size-4 ${TONE_TEXT[g.tone]}`} />
+                  <span className="text-sm font-medium">{g.label}</span>
+                  <span className="ml-auto text-xl font-semibold tabular-nums">{n}</span>
+                </span>
+                <span className="text-xs leading-5 text-subtle">{g.hint}</span>
+              </a>
+            </li>
+          );
+        })}
       </ul>
       <details className="group text-sm">
         <summary className="cursor-pointer text-xs font-medium text-subtle transition-colors duration-150 hover:text-foreground">
@@ -235,6 +256,7 @@ function LatestEvidence({
           <RelativeTime iso={piece.at.toISOString()} fallback={shortDate(piece.at, now)} />
         </span>
       </div>
+      {piece.kind === "onchain" && piece.pool && <Verdict name={piece.serviceName} pool={piece.pool} />}
       <p className="mt-3 text-xs font-medium text-muted">{EVIDENCE_KIND_LABEL[piece.kind]}</p>
       {piece.kind === "onchain" && piece.addressType && piece.pool && (
         <div className="mt-4">
@@ -257,7 +279,9 @@ function LatestEvidence({
         </div>
         {piece.kind === "onchain" && piece.txid && (
           <div className={row}>
-            <dt className={label}>Txid</dt>
+            <dt className={label}>
+              <Term k="txid">Txid</Term>
+            </dt>
             <dd className="flex items-center gap-2">
               <span className="font-mono text-xs tabular-nums" title={piece.txid}>
                 {shortTxid(piece.txid)}
@@ -268,7 +292,9 @@ function LatestEvidence({
         )}
         {piece.kind === "onchain" && piece.block != null && (
           <div className={row}>
-            <dt className={label}>Block</dt>
+            <dt className={label}>
+              <Term k="block">Block</Term>
+            </dt>
             <dd className="font-mono text-xs tabular-nums">{piece.block.toLocaleString("en-US")}</dd>
           </div>
         )}
@@ -307,48 +333,23 @@ function LatestEvidence({
   );
 }
 
-const STEPS = [
-  {
-    icon: KeyRound,
-    title: "Fresh address",
-    body: "We derive a brand-new address of the type being tested, used once and never shown anywhere else.",
-  },
-  {
-    icon: Send,
-    title: "Service pays it",
-    body: "A tester withdraws a small amount from the service to that address, exactly as any user would.",
-  },
-  {
-    icon: ScanSearch,
-    title: "Scanner proves the pool",
-    body: "Our scanner finds the payment on-chain and records the pool it landed in, with a txid anyone can check.",
-  },
-];
+/** The plain answer first: did the private send work? The technical rows below are the proof. */
+const VERDICT: Record<Pool, { tone: Tone; text: string }> = {
+  ironwood: { tone: "ok", text: "sent ZEC privately" },
+  orchard: { tone: "shield", text: "sent ZEC privately, to an older shielded pool" },
+  sapling: { tone: "shield", text: "sent ZEC privately, to an older shielded pool" },
+  transparent: { tone: "warn", text: "sent ZEC, but in public view" },
+};
 
-function HowItWorks() {
+function Verdict({ name, pool }: { name: string; pool: Pool }) {
+  const v = VERDICT[pool];
   return (
-    <section id="how-it-works" aria-labelledby="how-title" className="zp-band space-y-6 py-12">
-      <div>
-        <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-accent-ink">Method</p>
-        <h2 id="how-title" className="mt-2 text-2xl font-semibold tracking-tight">
-          How verification works
-        </h2>
-      </div>
-      <ol className="grid gap-4 sm:grid-cols-3">
-        {STEPS.map((step, i) => (
-          <li key={step.title} className="rounded-2xl border border-line bg-surface p-6">
-            <div className="flex items-center gap-2">
-              <span className="grid size-8 place-items-center rounded-full border border-line-strong font-mono text-xs font-semibold tabular-nums text-accent-ink">
-                {i + 1}
-              </span>
-              <step.icon aria-hidden="true" className="size-4 text-subtle" />
-            </div>
-            <h3 className="mt-4 font-semibold">{step.title}</h3>
-            <p className="mt-2 text-sm text-muted">{step.body}</p>
-          </li>
-        ))}
-      </ol>
-    </section>
+    <p className={`mt-3 flex items-start gap-2 text-base font-semibold leading-6 ${TONE_TEXT[v.tone]}`}>
+      <StatusIcon icon={pool === "transparent" ? "eye" : "shield-check"} className="mt-1 size-4 shrink-0" />
+      <span>
+        <span className="text-foreground">{name}</span> {v.text}
+      </span>
+    </p>
   );
 }
 
@@ -432,6 +433,15 @@ function depositCells(deposits: PublishedDeposit[], now: Date): Map<string, Depo
   return out;
 }
 
+/** Mainnet only: which side of NU8 a service's on-chain payments landed on, and the latest block after it. */
+function nu8Of(network: NetworkId, ownTests: Test[]): TestedRowView["nu8"] {
+  if (network !== "mainnet") return undefined;
+  const side = upgradeSide(ownTests.map((t) => t.receivedHeight), NU8_MAINNET_HEIGHT);
+  if (!side) return undefined;
+  const after = ownTests.map((t) => t.receivedHeight ?? 0).filter((h) => h >= NU8_MAINNET_HEIGHT);
+  return { side, block: after.length ? Math.max(...after) : undefined };
+}
+
 export async function BoardView({ network, dynamic = true }: { network: NetworkId; dynamic?: boolean }) {
   // dynamic: false lets the homepage use ISR. Live scanner and exchange status stay client-fetched.
   const mode: ReadMode = { dynamic };
@@ -491,6 +501,7 @@ export async function BoardView({ network, dynamic = true }: { network: NetworkI
         depositNotApplicable: !(DEPOSIT_SERVICE_KINDS as readonly string[]).includes(service.kind),
         summary: status.line,
         checked: status.checked,
+        nu8: nu8Of(network, ownTests),
         bothWays:
           deposit && isBothWays(readiness, deposit.credited)
             ? `${service.name}: a shielded withdrawal is verified on-chain, and a deposit from a shielded wallet was credited. ${deposit.title}.`
@@ -588,22 +599,74 @@ export async function BoardView({ network, dynamic = true }: { network: NetworkI
           </div>
         )}
         <section className="relative isolate grid gap-8 pt-2 lg:grid-cols-[minmax(0,1fr)_26rem] lg:items-center lg:gap-12">
-          {/* Full-bleed backdrop: a faint dot grid fading downward and, in dark mode on wide
+          {/* Full-bleed backdrop: the living gold dot field (ShieldField) and, in dark mode on wide
               screens, the gold glow behind the receipt. Decoration only; under everything. */}
-          <div aria-hidden="true" className="zp-bleed pointer-events-none -top-10 bottom-0 -z-10">
-            <div className="zp-dots absolute inset-0" />
+          <div aria-hidden="true" className="zp-bleed pointer-events-none -top-28 bottom-0 -z-10">
+            <ShieldField anchorId="latest-evidence" />
             <div className="zp-hero-glow absolute inset-0 hidden lg:block" />
           </div>
           <div className="space-y-8">
             <div>
-              <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-accent-ink">
-                {network === "mainnet" ? "Zcash · Ironwood readiness" : "Testnet · rehearsal board"}
-              </p>
+              <div className="flex min-h-8 flex-wrap items-center gap-x-4 gap-y-2">
+                <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-accent-ink">
+                  {network === "mainnet" ? "Independent Zcash privacy checks" : "Testnet · rehearsal board"}
+                </p>
+                {network === "mainnet" && <NewHereChip />}
+              </div>
               <div className="mt-3">
                 <CyclingHeadline unit={unit} names={headlineNames} />
               </div>
-              {network === "mainnet" && (
-                <div className="mt-4 max-w-[65ch] space-y-2 text-sm">
+              <p className="mt-4 max-w-[52ch] text-pretty text-lg leading-7 text-foreground/90">
+                Not every exchange or wallet can send {unit} privately. We test each one with a real withdrawal and publish the proof.
+              </p>
+            </div>
+            <div className="max-w-xl space-y-4">
+              <BoardSearch placeholder="Search Binance, Zingo, Trust Wallet…" />
+              {chips.length > 0 && (
+                <ul aria-label="Popular services" className="flex flex-wrap gap-2">
+                  {chips.map((c) => (
+                    <li key={c.slug}>
+                      <Link
+                        href={`${base}/services/${c.slug}`}
+                        className="inline-flex h-9 items-center rounded-full border border-line bg-surface px-4 text-xs font-medium text-muted transition-colors duration-150 hover:border-line-strong hover:text-foreground"
+                      >
+                        {c.name}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+            <div className="space-y-2">
+              <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-subtle">
+                <span>
+                  <span className="tabular-nums">{total}</span> services tracked
+                </span>
+                <span aria-hidden="true">·</span>
+                <span>
+                  <span className="tabular-nums">{verifiedCount}</span> verified on-chain
+                </span>
+                <span aria-hidden="true">·</span>
+                <ScannerWord network={network} />
+                <span aria-hidden="true" className="mx-1 h-3 w-px bg-line-strong max-sm:hidden" />
+                <Link
+                  href={testsOpen ? `${base}/test` : "/testnet/test"}
+                  className="inline-flex items-center gap-1 font-medium text-accent-ink underline-offset-4 hover:underline"
+                >
+                  {testsOpen ? "Run a test" : "Try a test on testnet"} <ArrowRight aria-hidden="true" className="size-3.5" />
+                </Link>
+              </p>
+              {/* Only when an exchange has paused ZEC right now; the Status tab covers the rest. */}
+              {network === "mainnet" && <LivePausedLink onlyUrgent />}
+            </div>
+          </div>
+          <LatestEvidence piece={latest} onchain={latestOnchain} rejected={rejectedForTrace} base={base} now={now} />
+        </section>
+        </div>
+
+        {network === "mainnet" && (
+          <section aria-label="Quick answer" className="flex flex-wrap items-start gap-x-6 gap-y-3 rounded-2xl border border-line bg-surface/60 px-4 py-4 text-sm sm:px-6">
+                <div className="min-w-0 flex-1 basis-80">
                   <div className="text-muted">
                     {whereLead(where)}{" "}
                     <details className="inline">
@@ -648,65 +711,14 @@ export async function BoardView({ network, dynamic = true }: { network: NetworkI
                       </div>
                     </details>
                   </div>
+                </div>
                   <p className="w-fit max-w-full rounded-full border border-line bg-surface px-3 py-1 text-xs leading-5 text-muted">
                     <span className="font-medium text-foreground">Workaround:</span> withdraw, then shield in {walletLink("zodl", "Zodl")} or {walletLink("zingo", "Zingo")}
                   </p>
-                </div>
-              )}
-              <p className="mt-4 max-w-[65ch] text-pretty text-base text-muted">
-                We show how each answer was checked. An on-chain result includes a transaction id and a viewing key. A form check is a
-                screenshot. Anything we have not tested is labelled as someone else&apos;s claim.
-              </p>
-            </div>
-            <div className="max-w-xl space-y-4">
-              <BoardSearch placeholder="Search Binance, Zingo, Trust Wallet…" />
-              {chips.length > 0 && (
-                <ul aria-label="Popular services" className="flex flex-wrap gap-2">
-                  {chips.map((c) => (
-                    <li key={c.slug}>
-                      <Link
-                        href={`${base}/services/${c.slug}`}
-                        className="inline-flex h-8 items-center rounded-full border border-line bg-surface px-4 text-xs font-medium text-muted transition-colors duration-150 hover:border-line-strong hover:text-foreground"
-                      >
-                        {c.name}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-            <div className="flex flex-wrap items-center gap-4">
-              <Link
-                href={testsOpen ? `${base}/test` : "/testnet/test"}
-                className="inline-flex h-11 items-center gap-2 rounded-lg bg-accent px-6 text-sm font-semibold text-[#18181b] transition-[filter] duration-150 hover:brightness-105"
-              >
-                {testsOpen ? "Run a test" : "Try a test on testnet"} <ArrowRight aria-hidden="true" className="size-4" />
-              </Link>
-              <a
-                href="#how-it-works"
-                className="inline-flex h-11 items-center gap-2 rounded-lg border border-line-strong px-6 text-sm font-medium text-foreground transition-colors duration-150 hover:bg-surface-2"
-              >
-                How verification works <ArrowDown aria-hidden="true" className="size-4" />
-              </a>
-            </div>
-            <div className="space-y-2">
-              <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-subtle">
-                <span>
-                  <span className="tabular-nums">{total}</span> services tracked
-                </span>
-                <span aria-hidden="true">·</span>
-                <span>
-                  <span className="tabular-nums">{verifiedCount}</span> verified on-chain
-                </span>
-                <span aria-hidden="true">·</span>
-                <ScannerWord network={network} />
-              </p>
-              {network === "mainnet" && <LivePausedLink />}
-            </div>
-          </div>
-          <LatestEvidence piece={latest} onchain={latestOnchain} rejected={rejectedForTrace} base={base} now={now} />
-        </section>
-        </div>
+          </section>
+        )}
+
+        {network === "mainnet" && <NewHere unit={unit} />}
 
         <ReadinessBar counts={counts} total={total} tested={tested.length} />
 
@@ -721,8 +733,6 @@ export async function BoardView({ network, dynamic = true }: { network: NetworkI
 
         {/* Source checks, not sends: kept below every tested result and out of the counts. */}
         {network === "mainnet" && <TexResearch />}
-
-        <HowItWorks />
 
         <Legend />
 

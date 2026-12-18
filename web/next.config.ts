@@ -8,7 +8,33 @@ try {
   // No root .env: rely on the environment (e.g. in CI or production).
 }
 
+// Content Security Policy for every page except /embed/* (which sets its own).
+// Everything the site loads is same-origin (fonts are self-hosted by next/font),
+// so default-src 'self' holds. Inline scripts stay allowed because the pages are
+// prerendered (a per-request nonce would force dynamic rendering); the theme
+// script and Next.js's own bootstrap are inline. Dev needs eval for React's
+// error overlays; Vercel preview deployments load the vercel.live toolbar.
+const isDev = process.env.NODE_ENV === "development";
+const isPreview = process.env.VERCEL_ENV === "preview";
+const CSP = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}${isPreview ? " https://vercel.live" : ""}`,
+  `style-src 'self' 'unsafe-inline'${isPreview ? " https://vercel.live" : ""}`,
+  `img-src 'self' data: blob:${isPreview ? " https://vercel.live https://vercel.com" : ""}`,
+  `font-src 'self'${isPreview ? " https://vercel.live https://assets.vercel.com" : ""}`,
+  `connect-src 'self'${isPreview ? " https://vercel.live wss://ws-us3.pusher.com" : ""}`,
+  // 'self': the Developers page previews the /embed card in an iframe.
+  `frame-src 'self'${isPreview ? " https://vercel.live" : ""}`,
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'self'",
+  "upgrade-insecure-requests",
+].join("; ");
+
 const nextConfig: NextConfig = {
+  // Don't advertise the framework in an X-Powered-By header.
+  poweredByHeader: false,
   // npm workspace: trace files from the repo root, so the server functions on
   // Vercel include packages/db and packages/zcash.
   outputFileTracingRoot: fileURLToPath(new URL("..", import.meta.url)),
@@ -42,10 +68,11 @@ const nextConfig: NextConfig = {
       },
       {
         // Only the embeddable card (/embed/*, which sets its own headers) may be
-        // framed by other sites; every other page, forms included, may not.
+        // framed by other sites; every other page, forms included, may not, and
+        // every other page gets the full CSP above.
         source: "/((?!embed/).*)",
         headers: [
-          { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
+          { key: "Content-Security-Policy", value: CSP },
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
         ],
       },

@@ -170,6 +170,19 @@ export async function Nu7View() {
   return (
     <Nu7Provider initial={snapshot}>
       <div className="space-y-16">
+        {/* NU7 is history now: point people at the current upgrade first. */}
+        <Link
+          href="/nu8"
+          className="group relative z-10 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-accent/40 bg-surface px-4 py-3 text-sm transition-colors duration-150 hover:border-accent"
+        >
+          <span className="inline-flex h-6 items-center rounded-full bg-surface-2 px-2 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-subtle">Archive</span>
+          <span className="min-w-0 flex-1 text-muted">
+            This page covers NU7. <span className="font-medium text-foreground">NU8 is the current upgrade</span>, with results tested after it.
+          </span>
+          <span className="inline-flex items-center gap-1 font-medium text-accent-ink">
+            Go to NU8 <ArrowRight aria-hidden="true" className="size-4 transition-transform duration-150 group-hover:translate-x-0.5" />
+          </span>
+        </Link>
         <section className="relative isolate grid gap-8 pt-8 lg:grid-cols-[minmax(0,1fr)_26rem] lg:items-center lg:gap-12 lg:pt-16">
           <div aria-hidden="true" className="zp-bleed pointer-events-none -top-10 bottom-0 -z-10">
             <div className="zp-dots absolute inset-0" />

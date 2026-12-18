@@ -1,5 +1,8 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, SearchX } from "lucide-react";
+
+export const metadata: Metadata = { title: "Page not found" };
 
 export default function NotFound() {
   return (
@@ -12,9 +15,14 @@ export default function NotFound() {
         That service or test doesn&apos;t exist here. Mainnet and testnet are separate: a testnet test lives under{" "}
         <span className="hash">/testnet</span>.
       </p>
-      <Link href="/" className="inline-flex items-center gap-1 rounded-lg border border-line-strong px-4 py-2 text-sm transition-colors duration-150 hover:bg-surface-2">
-        <ArrowLeft aria-hidden="true" className="size-4" /> Back to the board
-      </Link>
+      <div className="flex flex-wrap items-center justify-center gap-3">
+        <Link href="/" className="inline-flex h-11 items-center gap-1 rounded-lg border border-line-strong px-4 text-sm transition-colors duration-150 hover:bg-surface-2">
+          <ArrowLeft aria-hidden="true" className="size-4" /> Back to the board
+        </Link>
+        <Link href="/status" className="inline-flex h-11 items-center rounded-lg px-4 text-sm text-muted transition-colors duration-150 hover:text-foreground">
+          Live exchange status
+        </Link>
+      </div>
     </div>
   );
 }

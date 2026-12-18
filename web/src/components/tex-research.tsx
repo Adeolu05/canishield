@@ -33,7 +33,7 @@ function Note({ text }: { text: string }) {
 /** A compact tile: name and kind, the source link, and the reader's note one tap away. */
 function Row({ r }: { r: TexRow }) {
   return (
-    <li className="rounded-lg border border-line bg-surface px-3 py-2.5">
+    <li className="min-w-0 rounded-lg border border-line bg-surface px-3 py-2.5">
       <div className="flex items-baseline justify-between gap-3">
         <p className="min-w-0 truncate">
           <span className="font-medium">{r.name}</span> <span className="text-xs text-subtle">{r.kind}</span>
@@ -49,7 +49,7 @@ function Row({ r }: { r: TexRow }) {
         </a>
       </div>
       <details className="text-sm text-muted">
-        <summary className="w-fit cursor-pointer text-xs text-subtle hover:text-foreground">Note</summary>
+        <summary className="-my-1 w-fit cursor-pointer py-1.5 pr-3 text-xs text-subtle hover:text-foreground">Note</summary>
         <p className="mt-1 text-pretty text-[13px] leading-5">
           <Note text={r.note} />
         </p>
@@ -95,7 +95,7 @@ export function TexResearch() {
                 <Icon aria-hidden="true" className="size-4" />
                 {title} <span className="font-normal text-subtle tabular-nums">· {rows.length}</span>
               </h3>
-              <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
                 {rows.map((r) => (
                   <Row key={r.name} r={r} />
                 ))}

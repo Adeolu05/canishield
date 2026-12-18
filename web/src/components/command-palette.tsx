@@ -152,10 +152,11 @@ export function CommandPalette({ mainnetTests }: { mainnetTests: boolean }) {
         onClick={open}
         aria-haspopup="dialog"
         aria-keyshortcuts="Meta+K Control+K"
-        aria-label={`Search and jump (${shortcut})`}
-        className="inline-flex h-8 items-center gap-2 rounded-md border border-line px-2 text-xs text-muted transition-colors duration-150 hover:bg-surface-2 hover:text-foreground"
+        className="inline-flex h-9 min-w-9 items-center justify-center gap-2 rounded-lg border border-line px-2 text-xs text-muted transition-colors duration-150 hover:bg-surface-2 hover:text-foreground"
       >
         <Search aria-hidden="true" className="size-4" />
+        {/* The name is "Search and jump" plus the visible shortcut, so voice control users can say what they see. */}
+        <span className="sr-only">Search and jump</span>
         <kbd className="hidden font-mono text-[11px] tracking-tight sm:inline">{shortcut}</kbd>
       </button>
 

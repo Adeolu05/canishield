@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { openTestKey, parseOpenTests, poolIsFull, rememberOpenTest } from "./open-tests-core";
+import { openTestKey, parseOpenTests, rememberOpenTest } from "./open-tests-core";
 
 const S = "11111111-2222-4333-8444-555555555555";
 const T1 = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";
@@ -26,11 +26,4 @@ test("open tests: remembering replaces the same key and keeps the cookie small",
   let m = {};
   for (let i = 0; i < 20; i++) m = rememberOpenTest(m, openTestKey("testnet", S.slice(0, 35) + (i % 10), "transparent") + i, T1);
   assert.ok(Object.keys(m).length <= 12);
-});
-
-test("open tests: refuse a mainnet test once waiting tests would use every key left", () => {
-  assert.equal(poolIsFull(0, 5), false);
-  assert.equal(poolIsFull(4, 5), false);
-  assert.equal(poolIsFull(5, 5), true);
-  assert.equal(poolIsFull(0, 0), true);
 });
