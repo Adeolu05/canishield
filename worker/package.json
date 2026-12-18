@@ -9,7 +9,8 @@
     "new-mnemonic": "tsx src/new-mnemonic.ts",
     "test": "tsx --test src/*.test.ts",
     "typecheck": "tsc --noEmit",
-    "pool:import": "tsx --env-file-if-exists=../.env src/import-pool.ts"
+    "pool:import": "tsx --env-file-if-exists=../.env src/import-pool.ts",
+    "tests:review": "tsx --env-file-if-exists=../.env src/review-tests.ts"
   },
   "dependencies": {
     "@grpc/grpc-js": "^1.14.5",

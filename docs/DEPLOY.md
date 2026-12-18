@@ -223,7 +223,21 @@ Then merge: Vercel and Railway redeploy `main` by themselves.
 1. Railway: **+ New → GitHub Repo → zecproof** again, a second service. Variables: `DATABASE_URL` (Direct), `ZECPROOF_NETWORK=mainnet`, `ZECPROOF_ALLOW_MAINNET=yes`. Both are required; with only one it refuses to start. Check the logs show `network=mainnet keys=pool confirmations=10 explorer=on`.
 2. Vercel: add `ZECPROOF_ENABLE_MAINNET_TESTS=yes` → Redeploy.
 
-**Alerts.** With `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` set on Railway, the worker messages that chat when test keys run low (10 or fewer), when open tests can't be scanned, no endpoint answers or cycles fail for 5 minutes, and when an explorer disagrees with a payment, and again when each clears. Without them the same lines appear in the Railway logs, starting with `ALERT`. A stopped worker can't report itself, so add a free uptime monitor (UptimeRobot or Better Stack) on `https://canishield.app/api/health`: it answers 503 when the mainnet scanner has been silent for 5 minutes.
+**Alerts.** Operator alerts go to a **private** Telegram chat, never the public status channel: they carry key counts and error details. Set `TELEGRAM_OPS_CHAT_ID` on Railway to your own chat with the bot (press Start in the bot's chat, then get your numeric user id, for example from @userinfobot). The worker then messages it when test keys run low (10 or fewer), when open tests can't be scanned, no endpoint answers or cycles fail for 5 minutes, when an explorer disagrees with a payment, and when a new result waits for review; and again when each clears. Without it, or if it is set to the public channel, the same lines only appear in the Railway logs, starting with `ALERT`. A stopped worker can't report itself, so add a free uptime monitor (UptimeRobot or Better Stack) on `https://canishield.app/api/health`: it answers 503 when the mainnet scanner has been silent for 5 minutes.
+
+**Reviewing new results.** A payment proves money reached a test address, not who sent it. So a mainnet result that would change what the board says (the first for a service and address type, a flip between shielded and transparent, or the first after a network upgrade) is held until you review it. Repeats go straight on. In PowerShell, in the repo:
+
+```powershell
+$env:DATABASE_URL = Read-Host "Railway DATABASE_URL" -MaskInput
+npm run tests:review -w worker                                      # list what waits
+npm run tests:review -w worker -- approve <test id>                 # publish it
+npm run tests:review -w worker -- reject <test id> "why, private"   # never count it
+Remove-Item Env:DATABASE_URL
+```
+
+Open the test page first and check the payment makes sense for that service (amount, time, and that you or a tester you trust really withdrew from it).
+
+**Late payments.** An expired test's address is still watched for 7 days, so a withdrawal a service held back still counts; its test page says it arrived late.
 
 **Turning it off again**: remove `ZECPROOF_ENABLE_MAINNET_TESTS` on Vercel and redeploy; remove the mainnet Railway service (or its `ZECPROOF_ALLOW_MAINNET`).
 
@@ -247,7 +261,8 @@ Then merge: Vercel and Railway redeploy `main` by themselves.
 | `TEST_TTL_HOURS` | Railway | optional; default 48 |
 | `ZECPROOF_KEY_SOURCE` | Railway | **don't set**; the image pins `pool` |
 | `ZECPROOF_STATUS_CHECKS` | Railway | unset (live status on, mainnet worker only). `off` stops it |
-| `TELEGRAM_BOT_TOKEN` / `TELEGRAM_CHAT_ID` | Railway | optional; both needed for /status alerts and the operator alerts (see "Alerts" above). The token is a secret: paste it only into Railway |
+| `TELEGRAM_BOT_TOKEN` / `TELEGRAM_CHAT_ID` | Railway | optional; both needed for the public /status alerts. The token is a secret: paste it only into Railway |
+| `TELEGRAM_OPS_CHAT_ID` | Railway | optional; your **private** chat with the bot, for operator alerts (see "Alerts" above). Never the public channel |
 | `WORKER_TEST_MNEMONIC` | none | **never** on Vercel or Railway |
 
 Templates with placeholders only: `web/.env.example` (Vercel), `worker/.env.example` (Railway), `.env.example` (local).

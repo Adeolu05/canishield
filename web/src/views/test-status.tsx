@@ -18,6 +18,7 @@ import { getTest } from "@/lib/queries";
 import { RequestedAtForm } from "@/components/requested-at-form";
 import { isTester } from "@/lib/tester-token";
 import { formatDuration, timeToChainMs } from "@/lib/timing";
+import { plainTestError } from "@/lib/test-error";
 import type { Test } from "@zecproof/db";
 
 const POLL_SECONDS = 10;
@@ -40,6 +41,52 @@ function Panel({ tone, icon, title, children }: { tone: "ok" | "bad" | "warn" | 
 }
 
 const utcTime = (d: Date) => `${d.toISOString().slice(0, 10)} ${d.toISOString().slice(11, 16)} UTC`;
+const utcDay = (d: Date) => d.toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "UTC" });
+
+/** An expired test's address is still watched this long (worker: LATE_WATCH_MS). */
+const LATE_WATCH_DAYS = 7;
+
+/** Until when an expired test's address is still watched, or null once that week is over. */
+function watchedUntil(test: Test): Date | null {
+  if (!test.expiresAt) return null;
+  const until = new Date(test.expiresAt.getTime() + LATE_WATCH_DAYS * 86_400_000);
+  return until.getTime() > Date.now() ? until : null;
+}
+
+/** The scanner's last error in plain words, the raw message one click away. */
+function ScannerNote({ raw }: { raw: string }) {
+  const plain = plainTestError(raw);
+  return (
+    <div className={`rounded-lg border p-3 text-sm ${plain.retrying ? "border-line bg-surface-2 text-muted" : "border-warn/30 bg-warn-soft text-warn"}`}>
+      <p>{plain.text}</p>
+      <details className="mt-1">
+        <summary className="cursor-pointer text-xs text-subtle">Technical detail</summary>
+        <p className="hash mt-1 text-xs text-subtle">{raw}</p>
+      </details>
+    </div>
+  );
+}
+
+/** Said once a payment is verified but the board doesn't count it (yet). */
+function ReviewNote({ test }: { test: Test }) {
+  if (test.review === "held") {
+    return (
+      <p className="rounded-lg border border-line bg-surface-2 p-3 text-sm text-muted">
+        <strong className="font-semibold text-foreground">Verified on-chain, waiting for a quick review.</strong> This is a new result for this
+        service, so a maintainer checks it before it shows on the board, usually within a day. The proof below is already final.
+      </p>
+    );
+  }
+  if (test.review === "rejected") {
+    return (
+      <p className="rounded-lg border border-warn/30 bg-warn-soft p-3 text-sm text-warn">
+        <strong className="font-semibold">Not counted on the board.</strong> After review, this payment wasn&apos;t accepted as a withdrawal from
+        this service. The on-chain record below stays as it is.
+      </p>
+    );
+  }
+  return null;
+}
 
 /** How long the service took: the tester's request time against the block time. */
 function Timing({ test, serviceName, canEdit }: { test: Test; serviceName: string; canEdit: boolean }) {
@@ -173,7 +220,7 @@ export async function TestStatusView({ network, id }: { network: NetworkId; id: 
             </p>
           </section>
 
-          {test.error && <p className="text-xs text-bad">Scanner error (will retry): {test.error}</p>}
+          {test.error && <ScannerNote raw={test.error} />}
 
           {tester && (
             <details className="rounded-xl border border-line bg-surface p-4 shadow-card">
@@ -216,15 +263,20 @@ export async function TestStatusView({ network, id }: { network: NetworkId; id: 
             Waiting for {profile.requiredConfirmations} confirmation{profile.requiredConfirmations > 1 ? "s" : ""}
             {profile.requireExplorerCheck && " and an independent block explorer check"} before this counts as verified.
           </p>
-          {test.error && <p className="text-xs text-subtle">{test.error}</p>}
+          {test.latePayment && <p className="text-sm text-muted">It arrived after the 48-hour window, while the address was still being watched.</p>}
+          {test.error && <ScannerNote raw={test.error} />}
         </Panel>
       )}
 
+      {test.status === "received" && <ReviewNote test={test} />}
+      {test.status === "received" && test.latePayment && (
+        <p className="text-sm text-muted">It arrived after the 48-hour window, while the address was still being watched. It counts the same.</p>
+      )}
       {test.status === "received" && test.receivedPool && test.receivedTxid && (
         <VerifiedReceipt
           testId={test.id}
           serviceName={service.name}
-          serviceHref={`${base}/services/${service.slug}`}
+          serviceHref={test.review === "held" || test.review === "rejected" ? undefined : `${base}/services/${service.slug}`}
           addressTypeLabel={ADDRESS_TYPE_LABEL[test.addressType]}
           pool={test.receivedPool}
           amount={test.receivedAmountZat != null ? formatAmount(test.receivedAmountZat, network) : null}
@@ -254,8 +306,15 @@ export async function TestStatusView({ network, id }: { network: NetworkId; id: 
       {test.status === "expired" && (
         <Panel tone="warn" icon={<Hourglass aria-hidden="true" className="size-5" />} title="Expired: nothing arrived in time">
           <p className="text-sm text-muted">
-            Tests wait 48 hours for a payment. If you still want to test {service.name}, start a new one; a late payment to this address
-            isn&apos;t recorded.
+            Tests wait 48 hours for a payment.{" "}
+            {watchedUntil(test) ? (
+              <>
+                We keep watching this address until {utcDay(watchedUntil(test)!)}, so a withdrawal
+                that {service.name} held back still counts. To test it again, start a new one.
+              </>
+            ) : (
+              <>This address is no longer watched. If you still want to test {service.name}, start a new one.</>
+            )}
           </p>
           <Link href={`${base}/test?service=${service.id}`} className="inline-flex items-center gap-1 text-sm font-medium text-accent-ink hover:underline">
             Start a new test <ArrowRight aria-hidden="true" className="size-4" />

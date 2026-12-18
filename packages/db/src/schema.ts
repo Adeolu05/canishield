@@ -246,6 +246,16 @@ export const tests = pgTable(
     // 24 h. NULL once cleared, and for tests from before this existed.
     creatorHash: text("creator_hash"),
 
+    // Maintainer review of a verified mainnet result before it counts on the
+    // board and in the APIs. NULL: published without review (a repeat of what
+    // the board already shows, testnet, or from before reviews existed).
+    // "held": waiting; "approved": published; "rejected": never counted.
+    review: text("review"),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    reviewNote: text("review_note"),
+    // The payment arrived after the test's deadline, while the address was still being watched.
+    latePayment: boolean("late_payment").notNull().default(false),
+
     testerNote: text("tester_note"),
     error: text("error"),
 
@@ -259,6 +269,7 @@ export const tests = pgTable(
     index("tests_service_idx").on(t.network, t.serviceId, t.addressType),
     unique("tests_network_account_index").on(t.network, t.accountIndex),
     check("tests_network_valid", sql`${t.network} IN ${NETWORK_LIST}`),
+    check("tests_review_valid", sql`${t.review} IS NULL OR ${t.review} IN ('held', 'approved', 'rejected')`),
     check(
       "tests_matches_network",
       matchesNetwork(t.network, { ufvk: [t.ufvk], address: [t.receiveAddress], tAddress: [t.transparentAddress] }),
