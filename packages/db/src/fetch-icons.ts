@@ -25,6 +25,9 @@ const UA = "Mozilla/5.0 (compatible; CanIShield icon fetch; one-off)";
 /** Pages to read instead of the listed website, when the homepage is not the brand's. */
 const PAGE_OVERRIDES: Record<string, string> = {};
 
+/** Services listed under another brand's website, so that site's icon would be wrong for them: they show the monogram. */
+const NO_ICON = new Set(["mane-wallet"]); // listed at leodex.io, LeoDex's own site
+
 const force = process.argv.includes("--force");
 const only = process.argv.find((a) => a.startsWith("--only="))?.slice(7).split(",");
 
@@ -96,6 +99,10 @@ async function main() {
   const have = new Set(existing().map((f) => f.replace(/\.(png|svg)$/, "")));
   for (const s of rows.sort((a, b) => a.slug.localeCompare(b.slug))) {
     if (only && !only.includes(s.slug)) continue;
+    if (NO_ICON.has(s.slug)) {
+      console.log(`  skip   ${s.slug}: website is another brand's (monogram shows)`);
+      continue;
+    }
     if (have.has(s.slug) && !force) {
       console.log(`  keep   ${s.slug}`);
       continue;
