@@ -19,6 +19,7 @@
     "import:zechub": "tsx --env-file-if-exists=../../.env src/import-listings.ts",
     "import:research": "tsx --env-file-if-exists=../../.env src/import-research.ts",
     "fetch:icons": "tsx --env-file-if-exists=../../.env src/fetch-icons.ts",
+    "shrink:icons": "tsx src/shrink-icons.ts",
     "test": "tsx --test src/*.test.ts"
   },
   "dependencies": {
@@ -28,6 +29,7 @@
   "devDependencies": {
     "@types/node": "^20.19.43",
     "drizzle-kit": "^0.31.11",
+    "sharp": "^0.35.5",
     "tsx": "^4.23.15",
     "typescript": "^5.9.3"
   }
