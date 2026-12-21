@@ -79,10 +79,12 @@ const nextConfig: NextConfig = {
       {
         // Service logos are third-party files served from our origin: never let one
         // run script or load anything, even if opened directly.
+        // Their names carry no hash, so cache for a day and refresh in the background.
         source: "/service-icons/:file*",
         headers: [
           { key: "Content-Security-Policy", value: "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox" },
           { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" },
         ],
       },
       {

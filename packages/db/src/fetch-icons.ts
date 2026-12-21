@@ -15,6 +15,7 @@ import { mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from 
 import { fileURLToPath } from "node:url";
 import { createDb, services } from "./index";
 import { iconCandidates, icoToPng, manifestIcons, manifestUrls, mergeCandidates, sniff, svgIsSafe, type IconFormat } from "./icons";
+import { shrinkPng } from "./shrink-icons";
 
 const OUT_DIR = fileURLToPath(new URL("../../../web/public/service-icons/", import.meta.url));
 const MANIFEST = fileURLToPath(new URL("../../../web/src/lib/service-icons.json", import.meta.url));
@@ -122,8 +123,10 @@ async function main() {
         unlinkSync(`${OUT_DIR}${s.slug}.${ext}`);
       } catch {}
     }
-    writeFileSync(`${OUT_DIR}${s.slug}.${res.format}`, res.bytes);
-    console.log(`  saved  ${s.slug}.${res.format} (${res.bytes.length} B) from ${res.from}`);
+    // PNGs are shrunk to the size the site shows them at (see shrink-icons.ts).
+    const bytes = res.format === "png" ? ((await shrinkPng(res.bytes).catch(() => null)) ?? res.bytes) : res.bytes;
+    writeFileSync(`${OUT_DIR}${s.slug}.${res.format}`, bytes);
+    console.log(`  saved  ${s.slug}.${res.format} (${bytes.length} B) from ${res.from}`);
   }
 
   // The manifest the site reads: slug -> public path. Built from what is on disk.
