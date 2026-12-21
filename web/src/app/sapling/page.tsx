@@ -9,9 +9,9 @@ export const metadata: Metadata = {
   title,
   description,
   alternates: { canonical: "/sapling" },
-  // Pages that set openGraph replace the root's, so name the site card again.
-  openGraph: { title, description, images: ["/opengraph-image"] },
-  twitter: { card: "summary_large_image", title, description, images: ["/opengraph-image"] },
+  // The image comes from ./opengraph-image.tsx (this guide's own light card).
+  openGraph: { title, description },
+  twitter: { card: "summary_large_image", title, description },
 };
 
 export default function SaplingPage() {

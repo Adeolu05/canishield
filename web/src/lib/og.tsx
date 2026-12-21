@@ -214,3 +214,114 @@ export async function serviceCard({
     { ...OG_SIZE, fonts: loaded },
   );
 }
+
+// Light-theme tokens, for cards made to be shared on social (the /sapling guide).
+const L = {
+  bg: "#f7f7f5",
+  surface: "#ffffff",
+  line: "#e4e2dd",
+  fg: "#18181b",
+  muted: "#52525b",
+  subtle: "#64646c",
+  accent: "#a16207",
+};
+const LIGHT_TONE: Record<string, { fg: string; bg: string }> = {
+  ok: { fg: "#15803d", bg: "#e8f5ec" },
+  warn: { fg: "#9a3412", bg: "#fdf0e6" },
+  bad: { fg: "#9f1239", bg: "#fdecef" },
+  neutral: { fg: "#52525b", bg: "#f2f1ee" },
+};
+
+export interface WalletRow {
+  slug: string;
+  name: string;
+  status: string;
+  tone: keyof typeof LIGHT_TONE;
+}
+
+/** The /sapling guide's card, light: which wallets can move Sapling ZEC to Ironwood. */
+export async function saplingCard({ rows, checked }: { rows: WalletRow[]; checked: string }) {
+  const [loaded, icons] = await Promise.all([loadFonts(), Promise.all(rows.map((r) => iconDataUrl(r.slug)))]);
+  return new ImageResponse(
+    (
+      <div
+        style={{
+          width: "100%",
+          height: "100%",
+          display: "flex",
+          padding: "52px 60px",
+          gap: 48,
+          background: L.bg,
+          backgroundImage: "radial-gradient(60% 70% at 0% 0%, rgba(244,183,40,0.22), rgba(244,183,40,0) 70%)",
+          color: L.fg,
+          fontFamily: "Geist, sans-serif",
+        }}
+      >
+        <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", width: 470 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            <svg width="40" height="40" viewBox="0 0 32 32">
+              <path d={MARK_SHIELD} fill="#F4B728" />
+              <path d={MARK_CHECK} fill="none" stroke="#18181B" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            <div style={{ display: "flex", fontSize: 28, fontWeight: 600, letterSpacing: -0.5 }}>
+              <span>Can I</span>
+              <span style={{ color: L.accent, marginLeft: 8 }}>Shield?</span>
+            </div>
+          </div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+            <div style={{ display: "flex", fontFamily: "Geist Mono, monospace", fontSize: 19, fontWeight: 500, color: L.accent, letterSpacing: 3 }}>
+              AFTER NU8
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", fontSize: 64, fontWeight: 600, lineHeight: 1.04, letterSpacing: -2 }}>
+              <span>Moving out</span>
+              <span>of Sapling</span>
+            </div>
+            <div style={{ display: "flex", fontSize: 26, lineHeight: 1.3, color: L.muted }}>Which wallets can move Sapling ZEC to Ironwood today. Every row sourced.</div>
+          </div>
+          <div style={{ display: "flex", fontFamily: "Geist Mono, monospace", fontSize: 18, color: L.subtle }}>
+            {`${BRAND.url.replace("https://", "")}/sapling · checked ${checked}`}
+          </div>
+        </div>
+        <div style={{ display: "flex", flexDirection: "column", justifyContent: "center", gap: 12, flex: 1 }}>
+          {rows.map((r, i) => {
+            const t = LIGHT_TONE[r.tone] ?? LIGHT_TONE.neutral;
+            return (
+              <div
+                key={r.slug}
+                style={{ display: "flex", alignItems: "center", height: 88, padding: "0 22px", gap: 18, borderRadius: 18, background: L.surface, border: `1.5px solid ${L.line}` }}
+              >
+                {icons[i] ? (
+                  <div style={{ display: "flex", width: 52, height: 52, borderRadius: 12, overflow: "hidden", border: `1px solid ${L.line}`, background: "#ffffff" }}>
+                    {/* eslint-disable-next-line @next/next/no-img-element -- Satori renders <img>, not next/image */}
+                    <img src={icons[i]} width={52} height={52} alt="" style={{ objectFit: "contain" }} />
+                  </div>
+                ) : (
+                  <div style={{ display: "flex", width: 52, height: 52, borderRadius: 12, background: "#f2f1ee", alignItems: "center", justifyContent: "center", fontSize: 26, fontWeight: 600, color: L.muted }}>
+                    {r.name[0]}
+                  </div>
+                )}
+                <div style={{ display: "flex", flex: 1, fontSize: 30, fontWeight: 600, letterSpacing: -0.6 }}>{r.name}</div>
+                <div
+                  style={{
+                    display: "flex",
+                    padding: "8px 16px",
+                    borderRadius: 999,
+                    background: t.bg,
+                    color: t.fg,
+                    fontFamily: "Geist Mono, monospace",
+                    fontSize: 18,
+                    fontWeight: 500,
+                    letterSpacing: 2,
+                  }}
+                >
+                  {r.status.toUpperCase()}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    ),
+    { ...OG_SIZE, fonts: loaded },
+  );
+}
