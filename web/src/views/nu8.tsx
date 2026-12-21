@@ -83,6 +83,7 @@ const ROLES: Role[] = [
       "From NU8, no new ZEC can enter the Sapling pool. Your Sapling funds stay fully spendable: you can send them to Ironwood, to a transparent address, or to another Sapling address.",
       "NU8 sets no date after which Sapling can't be spent. Moving to Ironwood when it suits you avoids a rush later.",
     ],
+    action: { href: "/sapling", label: "Which wallets can move it" },
     sources: [SOURCES.zip219],
   },
   {
