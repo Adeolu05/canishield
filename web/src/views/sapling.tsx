@@ -165,8 +165,8 @@ export function SaplingView() {
             Can my wallet move Sapling to Ironwood?
           </h2>
           <p className="mt-2 text-pretty text-muted">
-            From each wallet&apos;s own release notes, docs or forum posts, checked {SAPLING_CHECKED}. Wallets are updating fast right
-            now, so check your version against the source.
+            From each wallet&apos;s own release notes, docs, forum posts or source code, checked {SAPLING_CHECKED} unless a row says
+            otherwise. Wallets are updating fast right now, so check your version against the source.
           </p>
         </div>
         <ul className="overflow-hidden rounded-2xl border border-line bg-surface shadow-card">
@@ -185,6 +185,7 @@ export function SaplingView() {
               <div>
                 <p className="font-medium">{w.verdict}</p>
                 <p className="mt-1 text-sm text-muted">{w.how}</p>
+                {w.evidence && <p className="mt-1 text-sm text-muted">{w.evidence}</p>}
                 <Cite sources={w.sources} className="mt-2 text-subtle" />
               </div>
             </li>
@@ -272,8 +273,9 @@ export function SaplingView() {
           ))}
         </ul>
         <p className="text-xs text-subtle">
-          Each row was read at its source on {SAPLING_CHECKED} and cross-checked against the public wallet migration census. Can I Shield
-          is independent and not part of any wallet team. If a source and this page disagree, the source wins.
+          Each row was read at its source on {SAPLING_CHECKED} unless it says otherwise, and cross-checked against the public wallet
+          migration census, except Nozy, which the census doesn&apos;t list. Can I Shield is independent and not part of any wallet team.
+          If a source and this page disagree, the source wins.
         </p>
       </section>
     </div>
