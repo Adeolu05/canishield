@@ -282,13 +282,13 @@ export async function saplingCard({ rows, checked }: { rows: WalletRow[]; checke
             {`${BRAND.url.replace("https://", "")}/sapling · checked ${checked}`}
           </div>
         </div>
-        <div style={{ display: "flex", flexDirection: "column", justifyContent: "center", gap: 12, flex: 1 }}>
+        <div style={{ display: "flex", flexDirection: "column", justifyContent: "center", gap: 10, flex: 1 }}>
           {rows.map((r, i) => {
             const t = LIGHT_TONE[r.tone] ?? LIGHT_TONE.neutral;
             return (
               <div
                 key={r.slug}
-                style={{ display: "flex", alignItems: "center", height: 88, padding: "0 22px", gap: 18, borderRadius: 18, background: L.surface, border: `1.5px solid ${L.line}` }}
+                style={{ display: "flex", alignItems: "center", height: 78, padding: "0 22px", gap: 18, borderRadius: 18, background: L.surface, border: `1.5px solid ${L.line}` }}
               >
                 {icons[i] ? (
                   <div style={{ display: "flex", width: 52, height: 52, borderRadius: 12, overflow: "hidden", border: `1px solid ${L.line}`, background: "#ffffff" }}>

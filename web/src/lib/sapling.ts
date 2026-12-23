@@ -1,7 +1,8 @@
 // The /sapling guide: which wallets can move Sapling ZEC to Ironwood after NU8.
 // Every row is checked against the wallet's own release notes, docs or forum
-// post, read 21 December 2026. Wallets with no documented path are listed as
-// unconfirmed, never guessed. Recheck a row before changing it.
+// post, read 21 December 2026, unless its `evidence` line says otherwise.
+// Wallets with no documented path are listed as unconfirmed, never guessed.
+// Recheck a row before changing it.
 
 export const SAPLING_CHECKED = "21 December 2026";
 
@@ -10,6 +11,8 @@ export type Source = { label: string; href: string };
 export const SAPLING_SOURCES = {
   zip219: { label: "ZIP 219: Disabling new value in the Sapling pool (Draft)", href: "https://zips.z.cash/zip-0219" },
   zf: { label: "NU8 updates (forum, Zcash Foundation, 11 Dec 2026)", href: "https://forum.zcashcommunity.com/t/nu8-updates/60063" },
+  nozyDesktop: { label: "Nozy desktop beta.13 release (16 Dec 2026)", href: "https://github.com/LEONINE-DAO/Nozy-wallet/releases/tag/desktop-v1.0.0-beta.13" },
+  nozyCode: { label: "Nozy source: Sapling to Ironwood (v2.4.10)", href: "https://github.com/LEONINE-DAO/Nozy-wallet/blob/v2.4.10/src/sapling_tx.rs" },
   zodl: { label: "Navigating NU8 with Zodl (forum, Zodl, 18 Dec 2026)", href: "https://forum.zcashcommunity.com/t/navigating-nu8-with-zodl/60295" },
   zkool639: { label: "ZKool 6.39 release (forum, 10 Dec 2026)", href: "https://forum.zcashcommunity.com/t/zkool-the-successor-to-ywallet/51139/156" },
   zkool640: { label: "ZKool 6.40 release (forum, 16 Dec 2026)", href: "https://forum.zcashcommunity.com/t/zkool-the-successor-to-ywallet/51139/157" },
@@ -37,6 +40,8 @@ export type SaplingWallet = {
   status: SaplingStatus;
   verdict: string;
   how: string;
+  /** How the row was checked, when it isn't the wallet's own docs read on SAPLING_CHECKED. */
+  evidence?: string;
   sources: Source[];
 };
 
@@ -58,6 +63,15 @@ export const SAPLING_WALLETS: SaplingWallet[] = [
     verdict: "Yes, automatically",
     how: "Cake shields Sapling funds into Ironwood for you, with the same autoshielding it uses for transparent funds. There is nothing to start. Update to 6.7.0 for NU8.",
     sources: [S.cakeDocs, S.cakeNotes],
+  },
+  {
+    slug: "nozy",
+    name: "Nozy",
+    status: "yes",
+    verdict: "Yes, when you choose",
+    how: "In desktop beta.13, open the Sapling tab on the home screen and press Shield Sapling. The command-line app does it too, from v2.4.10. Each press moves one note, so repeat until none are left. It needs a Zebra node and a lightwalletd server, by default on your own computer.",
+    evidence: "Read in Nozy's source code on 23 December 2026. We haven't tested it with real funds.",
+    sources: [S.nozyDesktop, S.nozyCode],
   },
   {
     slug: "zodl",
