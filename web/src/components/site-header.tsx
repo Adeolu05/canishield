@@ -39,6 +39,12 @@ const NAV: NavItem[] = [
     match: (p) => p === "/nu8",
   },
   {
+    href: "/sapling",
+    label: "Sapling",
+    hint: "Move ZEC out of the Sapling pool",
+    match: (p) => p === "/sapling",
+  },
+  {
     href: "/testnet",
     label: "Testnet",
     hint: "Practice a test without real ZEC",

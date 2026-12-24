@@ -80,8 +80,9 @@ export function ScannerPill() {
       <span aria-hidden="true" className="hidden font-medium sm:inline">
         {label}
       </span>
+      {/* From xl only: between lg and xl the block detail would push the pill into the nav links. */}
       {detail && (
-        <span aria-hidden="true" className="hidden tabular-nums text-subtle lg:inline">
+        <span aria-hidden="true" className="hidden tabular-nums text-subtle xl:inline">
           · {detail}
         </span>
       )}
