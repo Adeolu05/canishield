@@ -321,6 +321,67 @@ body {
   }
 }
 
+/* ---- Preparing address: the wait before a test address exists (components/preparing-address.tsx). ----
+   Without motion the dots hold still and the facts are a plain list. */
+@keyframes zp-prep-breathe {
+  0%,
+  100% {
+    opacity: 0.16;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+@keyframes zp-prep-bar {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+/* Four facts share a 20 s cycle: each is up for a quarter of it. */
+@keyframes zp-prep-fact {
+  0% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  3%,
+  22% {
+    opacity: 1;
+    transform: none;
+  }
+  25%,
+  100% {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+.zp-prep-finder {
+  opacity: 0.8;
+}
+.zp-prep-dot {
+  opacity: 0.45;
+}
+.zp-prep-facts {
+  display: grid;
+  gap: 0.5rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .zp-prep-dot {
+    animation: zp-prep-breathe 4.2s ease-in-out infinite;
+  }
+  .zp-prep-bar {
+    animation: zp-prep-bar 4.2s ease-in-out infinite;
+  }
+  .zp-prep-facts > li {
+    grid-area: 1 / 1;
+    opacity: 0;
+    animation: zp-prep-fact 20s ease-in-out infinite both;
+  }
+}
+
 /* Full-bleed layers: span the viewport while content stays in the container. */
 .zp-bleed {
   position: absolute;

@@ -4,6 +4,7 @@ import { ArrowRight, Hourglass, ShieldAlert, TriangleAlert } from "lucide-react"
 import { markAddressRejected } from "@/app/actions";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { OutcomeBadge } from "@/components/badges";
+import { PreparingAddress } from "@/components/preparing-address";
 import { CopyButton } from "@/components/copy-button";
 import { Countdown, LiveDot } from "@/components/live";
 import { QrCode } from "@/components/qr";
@@ -166,7 +167,7 @@ export async function TestStatusView({ network, id }: { network: NetworkId; id: 
           ) : (
             <>
               <p className="text-sm text-muted">The scanner assigns a throwaway address within about 30 seconds. This page updates by itself.</p>
-              <div className="h-24 animate-pulse rounded-lg bg-surface-2" aria-hidden="true" />
+              <PreparingAddress seed={test.id} unit={profile.unit} />
             </>
           )}
         </Panel>
