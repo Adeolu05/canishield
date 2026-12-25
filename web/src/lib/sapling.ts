@@ -13,6 +13,7 @@ export const SAPLING_SOURCES = {
   zf: { label: "NU8 updates (forum, Zcash Foundation, 11 Dec 2026)", href: "https://forum.zcashcommunity.com/t/nu8-updates/60063" },
   nozyDesktop: { label: "Nozy desktop beta.13 release (16 Dec 2026)", href: "https://github.com/LEONINE-DAO/Nozy-wallet/releases/tag/desktop-v1.0.0-beta.13" },
   nozyCode: { label: "Nozy source: Sapling to Ironwood (v2.4.10)", href: "https://github.com/LEONINE-DAO/Nozy-wallet/blob/v2.4.10/src/sapling_tx.rs" },
+  nozyTx: { label: "Nozy founder's own Sapling to Ironwood transaction (block 3,431,668, 31 Jul 2026)", href: "https://zecblock.com/tx/526c92439887e715aab0c52d78eaddddec51d54f724796bbf80b83f008da571b" },
   zodl: { label: "Navigating NU8 with Zodl (forum, Zodl, 18 Dec 2026)", href: "https://forum.zcashcommunity.com/t/navigating-nu8-with-zodl/60295" },
   zkool639: { label: "ZKool 6.39 release (forum, 10 Dec 2026)", href: "https://forum.zcashcommunity.com/t/zkool-the-successor-to-ywallet/51139/156" },
   zkool640: { label: "ZKool 6.40 release (forum, 16 Dec 2026)", href: "https://forum.zcashcommunity.com/t/zkool-the-successor-to-ywallet/51139/157" },
@@ -70,8 +71,8 @@ export const SAPLING_WALLETS: SaplingWallet[] = [
     status: "yes",
     verdict: "Yes, when you choose",
     how: "In desktop beta.13, open the Sapling tab on the home screen and press Shield Sapling. The command-line app does it too, from v2.4.10. Each press moves one note, so repeat until none are left. It needs a Zebra node and a lightwalletd server, by default on your own computer.",
-    evidence: "Read in Nozy's source code on 23 December 2026. We haven't tested it with real funds.",
-    sources: [S.nozyDesktop, S.nozyCode],
+    evidence: "Read in Nozy's source code on 23 December 2026. Nozy's founder shared his own Sapling to Ironwood transaction from before NU8, and we confirmed it on ZecBlock. We haven't tested it with real funds ourselves.",
+    sources: [S.nozyDesktop, S.nozyCode, S.nozyTx],
   },
   {
     slug: "zodl",
