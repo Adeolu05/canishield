@@ -14,6 +14,7 @@
 // and CHECK constraints tie keys and addresses to that network's encoding.
 // Mainnet keys only ever come from an offline-generated key pool (keygen/).
 import { sql, type SQL } from "drizzle-orm";
+import { APP_VERSION_SQL_PATTERN } from "./app-version";
 import {
   bigint,
   boolean,
@@ -257,6 +258,9 @@ export const tests = pgTable(
     latePayment: boolean("late_payment").notNull().default(false),
 
     testerNote: text("tester_note"),
+    // The app version the tester says they used ("0.53.4, Android"). Typed by
+    // the tester, never verified, and shown as such. See ./app-version.
+    appVersion: text("app_version"),
     error: text("error"),
 
     assignedAt: timestamp("assigned_at", { withTimezone: true }),
@@ -270,6 +274,7 @@ export const tests = pgTable(
     unique("tests_network_account_index").on(t.network, t.accountIndex),
     check("tests_network_valid", sql`${t.network} IN ${NETWORK_LIST}`),
     check("tests_review_valid", sql`${t.review} IS NULL OR ${t.review} IN ('held', 'approved', 'rejected')`),
+    check("tests_app_version_valid", sql`${t.appVersion} IS NULL OR ${t.appVersion} ~ ${sql.raw(`'${APP_VERSION_SQL_PATTERN}'`)}`),
     check(
       "tests_matches_network",
       matchesNetwork(t.network, { ufvk: [t.ufvk], address: [t.receiveAddress], tAddress: [t.transparentAddress] }),

@@ -3,13 +3,15 @@
 //   npm run tests:review -w worker                      list results waiting for review
 //   npm run tests:review -w worker -- approve <id>      publish one
 //   npm run tests:review -w worker -- reject <id> "why" never count it (the reason stays private)
+//   npm run tests:review -w worker -- version <id> "0.53.4, Android"   set the app version shown on a receipt
+//   npm run tests:review -w worker -- version <id> clear                remove it
 //
 // Reads DATABASE_URL from the environment (or ../.env), like pool:import.
 // Before approving, open the test page and check the payment makes sense for
 // that service: the amount, the time, and, if you can, that you or a tester
 // you trust really withdrew from that service.
 import { and, asc, eq } from "drizzle-orm";
-import { createDb, services, tests } from "@zecproof/db";
+import { checkAppVersion, createDb, services, tests } from "@zecproof/db";
 
 const SITE = "https://canishield.app";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -17,11 +19,19 @@ const [action, id, ...rest] = process.argv.slice(2);
 const note = rest.join(" ").trim() || null;
 
 const usage = () => {
-  console.error('Usage: npm run tests:review -w worker [-- approve <id> | -- reject <id> "reason"]');
+  console.error('Usage: npm run tests:review -w worker [-- approve <id> | -- reject <id> "reason" | -- version <id> "0.53.4, Android" | -- version <id> clear]');
   process.exit(1);
 };
-if (action && !["approve", "reject"].includes(action)) usage();
+if (action && !["approve", "reject", "version"].includes(action)) usage();
 if (action && (!id || !UUID.test(id))) usage();
+// The app version is shown publicly as "reported by the tester": set it only to
+// what the tester really used. It goes through the same rule as the web form.
+const version = action === "version" ? checkAppVersion(note === "clear" ? "" : note) : null;
+if (action === "version" && !note) usage();
+if (version && !version.ok) {
+  console.error(version.error);
+  process.exit(1);
+}
 if (action === "reject" && !note) {
   console.error("Say why it is rejected (kept private): npm run tests:review -w worker -- reject <id> \"reason\"");
   process.exit(1);
@@ -44,9 +54,20 @@ try {
           `${t.id}`,
           `  ${service} · ${t.addressType} → ${t.receivedPool}${t.latePayment ? " (arrived late)" : ""}`,
           `  ${zec} · block ${t.receivedHeight} · started ${t.createdAt.toISOString().slice(0, 16)}Z · verified ${t.receivedAt?.toISOString().slice(0, 16)}Z`,
+          t.appVersion ? `  app version, typed by the tester: ${t.appVersion}` : null,
           `  ${SITE}${t.network === "testnet" ? "/testnet" : ""}/test/${t.id}`,
-        ].join("\n"),
+        ]
+          .filter(Boolean)
+          .join("\n"),
       );
+    }
+  } else if (version?.ok) {
+    const [row] = await db.update(tests).set({ appVersion: version.value }).where(eq(tests.id, id)).returning({ id: tests.id, appVersion: tests.appVersion });
+    if (!row) {
+      console.error("No test with that id.");
+      process.exitCode = 1;
+    } else {
+      console.log(row.appVersion ? `App version of ${id} is now "${row.appVersion}".` : `App version of ${id} removed.`);
     }
   } else {
     const [row] = await db

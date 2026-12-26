@@ -1,0 +1,2 @@
+ALTER TABLE "tests" ADD COLUMN "app_version" text;--> statement-breakpoint
+ALTER TABLE "tests" ADD CONSTRAINT "tests_app_version_valid" CHECK ("tests"."app_version" IS NULL OR "tests"."app_version" ~ '^[A-Za-z0-9][A-Za-z0-9 .,()_+-]{0,59}$');

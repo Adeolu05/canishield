@@ -139,6 +139,11 @@ function EvidenceCard({ t, network, now, service, timeWord }: { t: Test; network
             <span className="text-subtle">Not published</span>
           )}
         </Field>
+        {t.appVersion && (
+          <Field label="App version">
+            {t.appVersion} <span className="text-subtle">· reported by the tester</span>
+          </Field>
+        )}
         {t.testerNote && <Field label="Tester note">{t.testerNote}</Field>}
       </dl>
       <section aria-label="Re-check it yourself" className="border-t border-line bg-surface-2/60 px-4 py-4">

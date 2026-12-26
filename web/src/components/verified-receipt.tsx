@@ -87,6 +87,8 @@ export interface VerifiedReceiptProps {
   txid: string;
   height: string;
   explorerName: string | null;
+  /** What the tester says they used, e.g. "0.53.4, Android". Never verified. */
+  appVersion?: string | null;
   shareUrl: string;
   shareText: string;
 }
@@ -158,6 +160,17 @@ export function VerifiedReceipt(p: VerifiedReceiptProps) {
           <div {...fx(row, "zp-fade", 1950)}>
             <dt className={label}>Amount</dt>
             <dd className="font-mono text-xs tabular-nums">{p.amount}</dd>
+          </div>
+        )}
+        {p.appVersion && (
+          <div {...fx(row, "zp-fade", 2050)}>
+            <dt className={label}>App version</dt>
+            <dd className="text-right">
+              {p.appVersion}{" "}
+              <span className="text-xs text-subtle max-sm:block">
+                <span className="max-sm:hidden">· </span>reported by the tester
+              </span>
+            </dd>
           </div>
         )}
       </dl>
