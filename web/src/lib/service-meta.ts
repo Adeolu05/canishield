@@ -14,6 +14,7 @@ export async function serviceMetadata(network: NetworkId, slug: string): Promise
   const readiness = readinessOf(detail.tests, visible);
   const status = plainStatus({
     readiness,
+    kind: detail.service.kind,
     ownCheckedAt: latestDate([...detail.tests.map(testDate), ...detail.communityReports.map(reportDate)]),
     listingReadAt: latestDate(detail.listings.map(reportDate)),
     researchReadAt: latestDate(detail.research.map((r) => r.readAt)),

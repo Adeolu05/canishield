@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { connection } from "next/server";
 import { and, arrayContains, asc, desc, eq, isNotNull, isNull, ne, or } from "drizzle-orm";
 import { atRequest, type ReadMode } from "./read-mode";
@@ -125,8 +126,11 @@ export async function listServices(network: NetworkId) {
   return servicesOn(getDb(), network);
 }
 
-/** A test is only visible under its own network's routes. */
-export async function getTest(network: NetworkId, id: string) {
+/**
+ * A test is only visible under its own network's routes. Wrapped in React's
+ * `cache`, so the page and its metadata share one read per request.
+ */
+export const getTest = cache(async (network: NetworkId, id: string) => {
   await connection();
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
   const [row] = await getDb()
@@ -135,7 +139,7 @@ export async function getTest(network: NetworkId, id: string) {
     .innerJoin(services, eq(services.id, tests.serviceId))
     .where(and(eq(tests.id, id), eq(tests.network, network)));
   return row ?? null;
-}
+});
 
 /** On-chain tests and visible reports for one service: the evidence behind its withdrawal readiness. */
 export async function withdrawalEvidence(network: NetworkId, serviceId: string) {

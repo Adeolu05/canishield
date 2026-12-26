@@ -169,3 +169,25 @@ test("the newest evidence wins, and a same-time shielded refusal beats a transpa
   assert.equal(picked?.serviceName, "Gate");
   assert.equal(formCheckTie("full_ua", "address_rejected") < formCheckTie("ironwood_ua", "address_rejected"), true);
 });
+
+test("a wallet's status line says send, an exchange's says withdraw", () => {
+  const base = { ownCheckedAt: NOV17, listingReadAt: null, researchReadAt: null, zecHub: null, researchSentence: null, now: NOW } as const;
+  const wallet = plainStatus({ ...base, readiness: "ironwood", kind: "wallet" });
+  assert.equal(wallet.line, "Shielded sends are verified on-chain. This wallet can pay a shielded address directly.");
+  assert.doesNotMatch(wallet.line, /withdraw/i);
+  const exchange = plainStatus({ ...base, readiness: "ironwood", kind: "exchange" });
+  assert.equal(exchange.line, "Shielded withdrawals are verified on-chain. You can withdraw straight to a shielded wallet.");
+  // No kind given keeps the withdrawal wording, as before.
+  assert.equal(plainStatus({ ...base, readiness: "ironwood" }).line, exchange.line);
+});
+
+test("a wallet never gets told to withdraw, whatever its result", () => {
+  const base = { ownCheckedAt: NOV17, listingReadAt: null, researchReadAt: null, zecHub: null, researchSentence: null, now: NOW } as const;
+  for (const readiness of ["ironwood", "shielded_other", "transparent_only", "rejected"] as const) {
+    for (const kind of ["wallet", "hardware"] as const) {
+      assert.doesNotMatch(plainStatus({ ...base, readiness, kind }).line, /withdraw/i, `${kind} ${readiness}`);
+    }
+  }
+  assert.match(plainStatus({ ...base, readiness: "transparent_only", kind: "wallet" }).line, /^Sends from this wallet are transparent, not shielded\./);
+  assert.match(plainStatus({ ...base, readiness: "rejected", kind: "wallet" }).line, /form check, not an on-chain proof/);
+});

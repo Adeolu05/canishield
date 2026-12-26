@@ -16,6 +16,7 @@ import { NETWORKS, basePath, canCreateTests, formatAmount, outcomeReportsEnabled
 import { OUTCOME_SERVICE_KINDS } from "@/lib/outcome-store";
 import { isoDay, reviewedLabel, shortDate, verdictFor } from "@/lib/present";
 import { describeResearch, isAutoListingNote, latestDate, plainStatus, zecHubListing } from "@/lib/plain";
+import { moveWords } from "@/lib/wording";
 import { acceptedOutcomes, getServiceDetail, liveStatusFor } from "@/lib/queries";
 import { presentLive } from "@/lib/live";
 import { LiveLine } from "@/components/live-status";
@@ -53,7 +54,7 @@ function HashField({ label, value, copyLabel }: { label: string; value: string |
   );
 }
 
-function EvidenceCard({ t, network, now, service }: { t: Test; network: NetworkId; now: Date; service: { name: string; slug: string } }) {
+function EvidenceCard({ t, network, now, service, timeWord }: { t: Test; network: NetworkId; now: Date; service: { name: string; slug: string }; timeWord: string }) {
   const profile = NETWORKS[network];
   const date = testDate(t);
   const walletKind = network === "testnet" ? "a testnet watch-only wallet" : "a watch-only wallet";
@@ -107,7 +108,7 @@ function EvidenceCard({ t, network, now, service }: { t: Test; network: NetworkI
         </Field>
         {timeToChainMs(t) != null && (
           <Field label="Time to chain">
-            {formatDuration(timeToChainMs(t)!)} <span className="text-subtle">· from the reported request time to the block time</span>
+            {formatDuration(timeToChainMs(t)!)} <span className="text-subtle">· from the reported {timeWord} time to the block time</span>
           </Field>
         )}
         {t.explorerName && (
@@ -332,8 +333,10 @@ export async function ServiceView({ network, slug }: { network: NetworkId; slug:
     network === "mainnet" ? liveStatusFor(service.id).catch(() => null) : Promise.resolve(null),
   ]);
   const live = liveRow ? presentLive(liveRow, now) : null;
+  const words = moveWords(service.kind);
   const status = plainStatus({
     readiness,
+    kind: service.kind,
     ownCheckedAt: latestDate([
       ...tests.map(testDate),
       ...communityReports.map(reportDate),
@@ -428,8 +431,8 @@ export async function ServiceView({ network, slug }: { network: NetworkId; slug:
         <SectionTitle title="On-chain evidence" hint="txid, block and viewing key for every verified payment" />
         {timing && (
           <p className="max-w-none rounded-lg border border-line bg-surface px-4 py-2 text-sm text-muted">
-            Withdrawals reached the chain in <strong className="font-semibold text-foreground">{describeTiming(timing)}</strong> after they were
-            requested <span className="text-subtle">(request times reported by testers; block times from the chain)</span>.
+            {words.plural} reached the chain in <strong className="font-semibold text-foreground">{describeTiming(timing)}</strong> after{" "}
+            {words.afterStartedPlural} <span className="text-subtle">({words.times} reported by testers; block times from the chain)</span>.
           </p>
         )}
         {tests.length === 0 ? (
@@ -449,7 +452,7 @@ export async function ServiceView({ network, slug }: { network: NetworkId; slug:
         ) : (
           <div className="space-y-4">
             {tests.map((t) => (
-              <EvidenceCard key={t.id} t={t} network={network} now={now} service={service} />
+              <EvidenceCard key={t.id} t={t} network={network} now={now} service={service} timeWord={words.timeWord} />
             ))}
           </div>
         )}

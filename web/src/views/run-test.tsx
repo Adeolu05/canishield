@@ -10,6 +10,7 @@ import { BUSY_FRESH, BUSY_PARAM } from "@/lib/test-limits";
 import { allCooldowns } from "@/lib/retest-store";
 import { getDb } from "@/lib/db";
 import { CooldownHint, type CooldownView } from "@/components/cooldown-hint";
+import { defaultAddressType } from "@/lib/default-address-type";
 
 const BUSY_TEXT: Record<string, string> = {
   [BUSY_PARAM.pool]: "Every test address is in use right now. Please try again later.",
@@ -62,6 +63,7 @@ export async function RunTestView({
     }
   }
   const type = ADDRESS_TYPES.find((t) => t === preselectedType);
+  const startType = defaultAddressType(ADDRESS_TYPES, type, preselected ? cooldownViews[preselected] : undefined);
   const freshNote = busy === BUSY_FRESH && preselected && type ? cooldownViews[preselected]?.[type] : undefined;
   const serviceNames = Object.fromEntries(services.map((s) => [s.id, s.name]));
 
@@ -147,7 +149,7 @@ export async function RunTestView({
         <fieldset className="space-y-2">
           <legend className="text-sm font-medium">Address type</legend>
           <div className="grid gap-2 sm:grid-cols-3">
-            {ADDRESS_TYPES.map((t, i) => (
+            {ADDRESS_TYPES.map((t) => (
               <label
                 key={t}
                 className="flex cursor-pointer flex-col gap-1 rounded-lg border border-line p-4 has-[:checked]:border-accent-ink has-[:checked]:bg-surface-2 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent-ink"
@@ -157,7 +159,7 @@ export async function RunTestView({
                     type="radio"
                     name="addressType"
                     value={t}
-                    defaultChecked={type ? t === type : i === 0}
+                    defaultChecked={t === startType}
                     className="accent-[var(--accent-ink)]"
                   />
                   {ADDRESS_TYPE_LABEL[t]}

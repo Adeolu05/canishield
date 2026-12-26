@@ -1,9 +1,12 @@
 // Plain sentences for the board and service pages. Evidence rules stay in
 // ./evidence. This file only chooses words, and it never calls a listing a test.
-import type { AddressType, Report, ResearchClaimRow } from "@zecproof/db";
+import type { AddressType, Report, ResearchClaimRow, Service } from "@zecproof/db";
 import type { Readiness } from "./evidence";
 import { shortDate } from "./present";
 import { RESEARCH_CLAIM, researchSource, resolutionFor } from "./research";
+import { isSelfSend } from "./wording";
+
+type ServiceKind = Service["kind"];
 
 export type ZecHubListing = "unified" | "z-address" | "transparent_only" | null;
 
@@ -131,6 +134,8 @@ export function whereLead(answer: WhereAnswer): string {
 
 export interface StatusInput {
   readiness: Readiness;
+  /** The service kind. Wallets "send"; everything else "withdraws". Optional: omitted means withdrawal wording. */
+  kind?: ServiceKind | null;
   ownCheckedAt: Date | null;
   listingReadAt: Date | null;
   researchReadAt: Date | null;
@@ -146,6 +151,7 @@ export interface ServiceStatus {
 }
 
 const FALLBACK = "Withdraw to a transparent address, then shield the coins in a wallet like Zodl or Zingo.";
+const WALLET_FALLBACK = "To send shielded ZEC, use a wallet like Zodl or Zingo.";
 
 function untestedLine(zecHub: ZecHubListing, researchSentence: string | null): string {
   switch (zecHub) {
@@ -166,21 +172,25 @@ function untestedLine(zecHub: ZecHubListing, researchSentence: string | null): s
 
 export function plainStatus(input: StatusInput): ServiceStatus {
   const now = input.now ?? new Date();
-  const line = statusLine(input.readiness, input.zecHub, input.researchSentence);
+  const line = statusLine(input.readiness, input.zecHub, input.researchSentence, isSelfSend(input.kind));
   const checked = checkedLine(input.ownCheckedAt, input.listingReadAt, input.researchReadAt, now);
   return { line, checked };
 }
 
-function statusLine(readiness: Readiness, zecHub: ZecHubListing, researchSentence: string | null): string {
+function statusLine(readiness: Readiness, zecHub: ZecHubListing, researchSentence: string | null, selfSend = false): string {
   switch (readiness) {
     case "ironwood":
-      return "Shielded withdrawals are verified on-chain. You can withdraw straight to a shielded wallet.";
+      return selfSend
+        ? "Shielded sends are verified on-chain. This wallet can pay a shielded address directly."
+        : "Shielded withdrawals are verified on-chain. You can withdraw straight to a shielded wallet.";
     case "shielded_other":
-      return "A shielded withdrawal was verified on-chain, but it landed in an older pool, not the current one.";
+      return selfSend
+        ? "A shielded send was verified on-chain, but it landed in an older pool, not the current one."
+        : "A shielded withdrawal was verified on-chain, but it landed in an older pool, not the current one.";
     case "transparent_only":
-      return `Withdrawals here are transparent, not shielded. ${FALLBACK}`;
+      return selfSend ? `Sends from this wallet are transparent, not shielded. ${WALLET_FALLBACK}` : `Withdrawals here are transparent, not shielded. ${FALLBACK}`;
     case "rejected":
-      return `Shielded addresses are refused. This is a form check, not an on-chain proof. ${FALLBACK}`;
+      return `Shielded addresses are refused. This is a form check, not an on-chain proof. ${selfSend ? WALLET_FALLBACK : FALLBACK}`;
     case "untested":
       return untestedLine(zecHub, researchSentence);
     default: {
