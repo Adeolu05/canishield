@@ -232,10 +232,14 @@ $env:DATABASE_URL = Read-Host "Railway DATABASE_URL" -MaskInput
 npm run tests:review -w worker                                      # list what waits
 npm run tests:review -w worker -- approve <test id>                 # publish it
 npm run tests:review -w worker -- reject <test id> "why, private"   # never count it
+npm run tests:review -w worker -- version <test id> "0.53.4, Android"   # set the app version on a receipt
+npm run tests:review -w worker -- version <test id> clear           # remove it
 Remove-Item Env:DATABASE_URL
 ```
 
 Open the test page first and check the payment makes sense for that service (amount, time, and that you or a tester you trust really withdrew from it).
+
+**App version.** A tester can type the app version they used on the Run a test form. It shows on the receipt and the service page as "reported by the tester", and in `results.json` as `appVersion`. It is never verified, and it is limited to 60 characters of letters, numbers, spaces and `. , ( ) _ + -`, so it can't carry a link. The list above shows what a tester typed for a held result; fix or remove it with the `version` command before you approve.
 
 **Retests wait 30 days.** On mainnet, the same service and address type can't be tested again until 30 days after its last verified result (a result waiting for review, or a payment still confirming, counts too; a rejected one doesn't). A network upgrade lifts it early: once it activates, the first test after it is open. The number is `RETEST_AFTER_DAYS` in `web/src/lib/retest-cooldown.ts`.
 

@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { refresh } from "next/cache";
 import { and, arrayContains, count, desc, eq, gt, inArray, isNull, sql, type SQL } from "drizzle-orm";
-import { keyPool, reports, services, tests, addressType, type AddressType } from "@zecproof/db";
+import { keyPool, reports, services, tests, addressType, parseAppVersion, type AddressType } from "@zecproof/db";
 import { isNetworkId } from "@zecproof/zcash/networks";
 import { getDb } from "@/lib/db";
 import { basePath, canCreateTests } from "@/lib/network";
@@ -41,6 +41,9 @@ export async function createTest(formData: FormData) {
   if (!isNetworkId(network)) throw new Error("Unknown network.");
   if (!canCreateTests(network)) throw new Error("Mainnet tests are not enabled.");
   if (typeof serviceId !== "string" || !isAddressType(type)) throw new Error("Pick a service and an address type.");
+  // Optional and typed by the tester. Anything that breaks the rule is dropped
+  // instead of failing the test: the browser already checks it in the form.
+  const appVersion = parseAppVersion(formData.get("appVersion"));
 
   const db = getDb();
   const [service] = await db
@@ -127,7 +130,7 @@ export async function createTest(formData: FormData) {
 
     const [row] = await tx
       .insert(tests)
-      .values({ network, serviceId, addressType: type, testerTokenHash: hash, creatorHash: visitor })
+      .values({ network, serviceId, addressType: type, testerTokenHash: hash, creatorHash: visitor, appVersion })
       .returning({ id: tests.id });
     return { kind: "created", id: row.id } as const;
   });

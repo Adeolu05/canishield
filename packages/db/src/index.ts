@@ -4,6 +4,7 @@ import * as schema from "./schema";
 import { connectionSettings } from "./connection";
 
 export * from "./schema";
+export * from "./app-version";
 export { schema };
 export { connectionSettings };
 

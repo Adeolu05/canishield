@@ -11,6 +11,7 @@ import { allCooldowns } from "@/lib/retest-store";
 import { getDb } from "@/lib/db";
 import { CooldownHint, type CooldownView } from "@/components/cooldown-hint";
 import { defaultAddressType } from "@/lib/default-address-type";
+import { APP_VERSION_HTML_PATTERN, APP_VERSION_MAX } from "@zecproof/db";
 
 const BUSY_TEXT: Record<string, string> = {
   [BUSY_PARAM.pool]: "Every test address is in use right now. Please try again later.",
@@ -170,6 +171,27 @@ export async function RunTestView({
           </div>
           <p className="text-xs text-subtle">Sapling addresses aren&apos;t tested: since NU8, no new ZEC can enter the Sapling pool.</p>
         </fieldset>
+
+        <div className="space-y-2">
+          <label htmlFor="appVersion" className="text-sm font-medium">
+            App version <span className="font-normal text-subtle">(optional)</span>
+          </label>
+          <input
+            id="appVersion"
+            name="appVersion"
+            type="text"
+            maxLength={APP_VERSION_MAX}
+            pattern={APP_VERSION_HTML_PATTERN}
+            title="Letters, numbers, spaces and . , ( ) _ + - only"
+            autoComplete="off"
+            aria-describedby="appVersionHint"
+            className="h-11 w-full rounded-lg border border-line-strong bg-surface px-4 text-sm"
+          />
+          <p id="appVersionHint" className="text-xs text-subtle">
+            The version you are testing, for example: 0.53.4, Android. Shown on the receipt as reported by you, so the service&apos;s team can tell
+            which release was tested.
+          </p>
+        </div>
 
         {network === "mainnet" && <CooldownHint cooldowns={cooldownViews} labels={serviceNames} alreadyShown={freshNote ? `${preselected}|${type}` : undefined} />}
 

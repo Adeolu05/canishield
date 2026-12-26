@@ -81,6 +81,9 @@ function testJson(t: Test, slug: string, origin: string, network: "mainnet" | "t
     verifiedAt: iso(testDate(t)),
     explorer: t.explorerName ? { name: t.explorerName, confirmedAt: iso(t.explorerConfirmedAt) } : null,
     explorerUrl: t.receivedTxid ? NETWORKS[network].explorerTxUrl(t.receivedTxid) : null,
+    // What the tester says they used ("0.53.4, Android"). Typed by the tester, never verified.
+    appVersion: t.appVersion,
+    appVersionSource: t.appVersion ? "tester" : null,
     // Timing: requestedAt is tester-reported; blockTime is the block header time.
     timing: {
       requestedAt: iso(t.requestedAt),
@@ -154,7 +157,8 @@ export async function GET(request: NextRequest) {
     generatedAt: now.toISOString(),
     staleAfterDays: STALE_AFTER_DAYS,
     tiers: {
-      verified: "The scanner saw the payment land; txid and the test address's viewing key are published.",
+      verified:
+        "The scanner saw the payment land; txid and the test address's viewing key are published. appVersion, when present, is what the tester typed (appVersionSource \"tester\") and is not verified.",
       community:
         "Observed but not provable on-chain (e.g. a form rejected the address). reviewStatus shows admin review. method \"withdrawal_form_check\": a reference address was pasted into the withdrawal form and not submitted (no key, no funds); form_accepted is never a verification.",
       listing: "Imported from an existing list, never tested. Carries listedClaim (not outcome); sourceUrl and sourceReadAt say where and when it was read.",

@@ -288,6 +288,7 @@ export async function TestStatusView({ network, id }: { network: NetworkId; id: 
           txid={test.receivedTxid}
           height={test.receivedHeight?.toLocaleString("en-US") ?? "Not recorded"}
           explorerName={test.explorerName}
+          appVersion={test.appVersion}
           shareUrl={`${SITE_URL}${base}/test/${test.id}`}
           shareText={`${service.name} ${ADDRESS_TYPE_LABEL[test.addressType]} → landed in ${POOL_LABEL[test.receivedPool]}. Verified on-chain, block ${test.receivedHeight?.toLocaleString("en-US")}.`}
         />
