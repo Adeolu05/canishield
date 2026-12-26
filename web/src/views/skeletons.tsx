@@ -3,7 +3,7 @@ const bar = "animate-pulse rounded-md bg-surface-2";
 
 export function BoardSkeleton() {
   return (
-    <div className="space-y-8" aria-busy="true" aria-label="Loading the board">
+    <div className="space-y-8" role="status" aria-busy="true" aria-label="Loading the board">
       <div className="space-y-4">
         <div className={`${bar} h-3 w-40`} />
         <div className={`${bar} h-9 w-full max-w-lg`} />
@@ -30,7 +30,7 @@ export function BoardSkeleton() {
 
 export function ServiceSkeleton() {
   return (
-    <div className="space-y-8" aria-busy="true" aria-label="Loading the service">
+    <div className="space-y-8" role="status" aria-busy="true" aria-label="Loading the service">
       <div className={`${bar} h-4 w-16`} />
       <div className={`${bar} h-9 w-64`} />
       <div className="h-20 animate-pulse rounded-xl border border-line bg-surface" />
@@ -41,7 +41,7 @@ export function ServiceSkeleton() {
 
 export function TestSkeleton() {
   return (
-    <div className="mx-auto max-w-2xl space-y-6" aria-busy="true" aria-label="Loading the test">
+    <div className="mx-auto max-w-2xl space-y-6" role="status" aria-busy="true" aria-label="Loading the test">
       <div className={`${bar} h-6 w-full`} />
       <div className={`${bar} h-8 w-56`} />
       <div className="h-64 animate-pulse rounded-xl border border-line bg-surface" />

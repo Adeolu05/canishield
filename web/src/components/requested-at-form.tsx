@@ -17,7 +17,19 @@ const useTimeZone = () =>
     () => null,
   );
 
-export function RequestedAtForm({ testId, serviceName }: { testId: string; serviceName: string }) {
+export function RequestedAtForm({
+  testId,
+  serviceName,
+  pressed = "clicked withdraw",
+  noun = "withdrawal",
+}: {
+  testId: string;
+  serviceName: string;
+  /** What the tester did: "clicked withdraw" for an exchange, "pressed send" for a wallet. */
+  pressed?: string;
+  /** "withdrawal" or "send". */
+  noun?: string;
+}) {
   const [state, action, pending] = useActionState<RequestedAtState, FormData>(setRequestedAt.bind(null, testId), null);
   const offsetRef = useRef<HTMLInputElement>(null);
   const zone = useTimeZone();
@@ -34,7 +46,7 @@ export function RequestedAtForm({ testId, serviceName }: { testId: string; servi
       className="mt-4 space-y-4"
     >
       <p className="text-xs text-subtle">
-        Optional. We measure how long {serviceName} took: from the time you clicked withdraw to the block the payment landed in. Shown as
+        Optional. We measure how long {serviceName} took: from the time you {pressed} to the block the payment landed in. Shown as
         reported by you; the block time comes from the chain.
       </p>
       {state?.error && (
@@ -45,14 +57,14 @@ export function RequestedAtForm({ testId, serviceName }: { testId: string; servi
       )}
       <div className="space-y-1">
         <label htmlFor="requestedAtLocal" className="text-xs font-medium">
-          When you clicked withdraw{zone ? ` (your time, ${zone})` : " (your time)"}
+          When you {pressed}{zone ? ` (your time, ${zone})` : " (your time)"}
         </label>
         <input id="requestedAtLocal" name="requestedAtLocal" type="datetime-local" required className={field} />
         <input ref={offsetRef} type="hidden" name="tzOffset" defaultValue="" />
       </div>
       <div className="space-y-1">
         <label htmlFor="requestedEvidenceUrl" className="text-xs font-medium">
-          Screenshot of the withdrawal history (optional link, seen only by you and the maintainer; crop out account details)
+          Screenshot of the {noun} (optional link, seen only by you and the maintainer; crop out account details)
         </label>
         <input id="requestedEvidenceUrl" name="requestedEvidenceUrl" type="url" maxLength={500} placeholder="https://…" className={field} />
       </div>

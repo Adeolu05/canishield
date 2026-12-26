@@ -480,6 +480,7 @@ export async function BoardView({ network, dynamic = true }: { network: NetworkI
     const serviceResearch = researchBy.get(service.id) ?? [];
     const status = plainStatus({
       readiness,
+      kind: service.kind,
       ownCheckedAt: latestDate([
         ...ownTests.map(testDate),
         ...community.map(reportDate),

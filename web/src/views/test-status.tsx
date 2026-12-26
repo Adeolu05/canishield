@@ -20,6 +20,7 @@ import { RequestedAtForm } from "@/components/requested-at-form";
 import { isTester } from "@/lib/tester-token";
 import { formatDuration, timeToChainMs } from "@/lib/timing";
 import { plainTestError } from "@/lib/test-error";
+import { isSelfSend, moveWords, type MoveWords } from "@/lib/wording";
 import type { Test } from "@zecproof/db";
 
 const POLL_SECONDS = 10;
@@ -69,7 +70,7 @@ function ScannerNote({ raw }: { raw: string }) {
 }
 
 /** Said once a payment is verified but the board doesn't count it (yet). */
-function ReviewNote({ test }: { test: Test }) {
+function ReviewNote({ test, words }: { test: Test; words: MoveWords }) {
   if (test.review === "held") {
     return (
       <p className="rounded-lg border border-line bg-surface-2 p-3 text-sm text-muted">
@@ -81,7 +82,7 @@ function ReviewNote({ test }: { test: Test }) {
   if (test.review === "rejected") {
     return (
       <p className="rounded-lg border border-warn/30 bg-warn-soft p-3 text-sm text-warn">
-        <strong className="font-semibold">Not counted on the board.</strong> After review, this payment wasn&apos;t accepted as a withdrawal from
+        <strong className="font-semibold">Not counted on the board.</strong> After review, this payment wasn&apos;t accepted as a {words.noun} from
         this service. The on-chain record below stays as it is.
       </p>
     );
@@ -90,14 +91,14 @@ function ReviewNote({ test }: { test: Test }) {
 }
 
 /** How long the service took: the tester's request time against the block time. */
-function Timing({ test, serviceName, canEdit }: { test: Test; serviceName: string; canEdit: boolean }) {
+function Timing({ test, serviceName, canEdit, words }: { test: Test; serviceName: string; canEdit: boolean; words: MoveWords }) {
   if (!["awaiting_payment", "confirming", "received"].includes(test.status)) return null;
   if (!test.requestedAt) {
     if (!canEdit) return null;
     return (
       <details className="rounded-xl border border-line bg-surface p-4 shadow-card">
-        <summary className="cursor-pointer text-sm font-semibold">How long did {serviceName} take? Add when you requested the withdrawal</summary>
-        <RequestedAtForm testId={test.id} serviceName={serviceName} />
+        <summary className="cursor-pointer text-sm font-semibold">How long did {serviceName} take? Add when you {words.pressed}</summary>
+        <RequestedAtForm testId={test.id} serviceName={serviceName} pressed={words.pressed} noun={words.noun} />
       </details>
     );
   }
@@ -107,7 +108,7 @@ function Timing({ test, serviceName, canEdit }: { test: Test; serviceName: strin
       <h2 className="font-semibold">Timing</h2>
       <dl className="mt-2 grid gap-1 text-muted sm:grid-cols-2">
         <div>
-          <dt className="text-xs text-subtle">Withdrawal requested (reported by the tester)</dt>
+          <dt className="text-xs text-subtle">{words.startedLabel} (reported by the tester)</dt>
           <dd className="tabular-nums">{utcTime(test.requestedAt)}</dd>
         </div>
         <div>
@@ -117,12 +118,12 @@ function Timing({ test, serviceName, canEdit }: { test: Test; serviceName: strin
       </dl>
       {ms != null && (
         <p className="mt-2">
-          Reached the chain <strong className="font-semibold">{formatDuration(ms)}</strong> after the withdrawal was requested.
+          Reached the chain <strong className="font-semibold">{formatDuration(ms)}</strong> after {words.afterStarted}.
         </p>
       )}
       {canEdit && test.requestedEvidenceUrl && (
         <a href={test.requestedEvidenceUrl} target="_blank" rel="nofollow ugc noreferrer" className="mt-2 inline-block text-xs text-accent-ink hover:underline">
-          Withdrawal history screenshot
+          Screenshot of the {words.noun}
         </a>
       )}
     </section>
@@ -138,6 +139,8 @@ export async function TestStatusView({ network, id }: { network: NetworkId; id: 
   const live = test.status === "pending" || test.status === "awaiting_payment" || test.status === "confirming";
   const ended = test.status === "address_rejected" || test.status === "expired" || test.status === "failed";
   const tester = await isTester(test.id, test.testerTokenHash);
+  const words = moveWords(service.kind);
+  const selfSend = isSelfSend(service.kind);
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
@@ -177,7 +180,7 @@ export async function TestStatusView({ network, id }: { network: NetworkId; id: 
         <>
           <section className="rounded-xl border border-line bg-surface p-6 shadow-card">
             <h2 className="text-sm font-semibold">
-              Withdraw from {service.name} to this address
+              {words.action} from {service.name} to this address
             </h2>
             <div className="mt-4 flex flex-col gap-6 sm:flex-row sm:items-start">
               <div className="shrink-0 self-center rounded-xl border border-line bg-white p-2 sm:self-start">
@@ -207,9 +210,10 @@ export async function TestStatusView({ network, id }: { network: NetworkId; id: 
             <p className="flex gap-2">
               <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
               <span>
-                <strong className="font-semibold">Privacy:</strong> this address and its viewing key are published with the result.
-                If you withdraw from an account in your name, the service knows the withdrawal was yours, and anyone can see that this
-                address received it.
+                <strong className="font-semibold">Privacy:</strong> this address and its viewing key are published with the result.{" "}
+                {selfSend
+                  ? "Anyone can see what this address received. A send from a transparent address also shows the address that paid."
+                  : "If you withdraw from an account in your name, the service knows the withdrawal was yours, and anyone can see that this address received it."}
               </span>
             </p>
             <p className="flex gap-2">
@@ -269,7 +273,7 @@ export async function TestStatusView({ network, id }: { network: NetworkId; id: 
         </Panel>
       )}
 
-      {test.status === "received" && <ReviewNote test={test} />}
+      {test.status === "received" && <ReviewNote test={test} words={words} />}
       {test.status === "received" && test.latePayment && (
         <p className="text-sm text-muted">It arrived after the 48-hour window, while the address was still being watched. It counts the same.</p>
       )}
@@ -310,8 +314,8 @@ export async function TestStatusView({ network, id }: { network: NetworkId; id: 
             Tests wait 48 hours for a payment.{" "}
             {watchedUntil(test) ? (
               <>
-                We keep watching this address until {utcDay(watchedUntil(test)!)}, so a withdrawal
-                that {service.name} held back still counts. To test it again, start a new one.
+                We keep watching this address until {utcDay(watchedUntil(test)!)}, so a {selfSend ? "payment that arrives late" : `withdrawal that ${service.name} held back`} still
+                counts. To test it again, start a new one.
               </>
             ) : (
               <>This address is no longer watched. If you still want to test {service.name}, start a new one.</>
@@ -329,7 +333,7 @@ export async function TestStatusView({ network, id }: { network: NetworkId; id: 
         </Panel>
       )}
 
-      <Timing test={test} serviceName={service.name} canEdit={tester} />
+      <Timing test={test} serviceName={service.name} canEdit={tester} words={words} />
 
       <Link href={`${base}/services/${service.slug}`} className="inline-flex items-center gap-1 text-sm text-muted hover:text-foreground">
         All evidence for {service.name} <ArrowRight aria-hidden="true" className="size-4" />

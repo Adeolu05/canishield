@@ -72,7 +72,7 @@ export function parseRequestedAt(
   now = new Date(),
 ): RequestedAtResult {
   const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(local ?? "");
-  if (!m) return { ok: false, error: "Enter the date and time you clicked withdraw." };
+  if (!m) return { ok: false, error: "Enter the date and time." };
   const offset = Number(tzOffsetMinutes);
   if (tzOffsetMinutes == null || tzOffsetMinutes === "" || !Number.isInteger(offset) || Math.abs(offset) > 14 * 60) {
     return { ok: false, error: "Your browser didn't send its timezone. Reload the page and try again." };

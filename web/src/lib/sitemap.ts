@@ -36,9 +36,27 @@ export function buildSitemap(site: string, mainnet: string[], testnet: string[],
   ];
 }
 
+/**
+ * Crawlers that only build the preview card for a pasted link. X's crawler
+ * follows robots.txt, so without its own group a receipt link pasted on X shows
+ * no card at all. A crawler uses the most specific group that names it and
+ * ignores "*", so this group repeats every other rule. Search engines are not
+ * listed, so single test pages stay out of search.
+ */
+export const PREVIEW_BOTS = ["Twitterbot", "facebookexternalhit", "LinkedInBot", "Slackbot", "Discordbot", "TelegramBot", "WhatsApp"];
+
+/** Receipt pages: the one thing a preview crawler may read that "*" may not. */
+const RECEIPT_PATHS = ["/test/", "/testnet/test/"];
+
+/** What preview crawlers still may not read. Deposit checks publish no transaction, so they get no card. */
+export const PREVIEW_DISALLOW = [...DISALLOW.filter((p) => !RECEIPT_PATHS.includes(p)), ...RECEIPT_PATHS.map((p) => `${p}deposit/`)];
+
 export function buildRobots(site: string): MetadataRoute.Robots {
   return {
-    rules: { userAgent: "*", allow: "/", disallow: DISALLOW },
+    rules: [
+      { userAgent: "*", allow: "/", disallow: DISALLOW },
+      { userAgent: PREVIEW_BOTS, allow: "/", disallow: PREVIEW_DISALLOW },
+    ],
     sitemap: `${site}/sitemap.xml`,
   };
 }
