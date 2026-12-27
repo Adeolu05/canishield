@@ -9,7 +9,7 @@ export default function Image() {
   // The wallets with a verdict; Keystone ("No Sapling") is on the page but not the card.
   const rows = SAPLING_WALLETS.filter((w) => w.status !== "none").map((w) => ({
     slug: w.slug,
-    name: w.slug === "zingo" ? "Zingo PC 3.1.1" : w.name,
+    name: w.name,
     status: STATUS_META[w.status].label,
     tone: STATUS_META[w.status].tone,
   }));
