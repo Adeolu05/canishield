@@ -15,7 +15,7 @@ export const GLOSSARY = {
   },
   sapling: {
     term: "Sapling",
-    meaning: "An older shielded pool. Since NU8 no new ZEC can enter it, but funds already there stay spendable.",
+    meaning: "An older shielded pool. Since NU8 no new ZEC can enter it. A proposal would also pause moving ZEC out from January 12, 2027.",
   },
   nu8: {
     term: "NU8",

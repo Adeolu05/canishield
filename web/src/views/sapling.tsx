@@ -1,9 +1,19 @@
 import Link from "next/link";
 import localFont from "next/font/local";
-import { ArrowDown, ArrowRight, ArrowUpRight, CircleCheck, CircleDashed, CircleMinus, CircleX, Clock, Eye, KeyRound, Layers, Lock, MessageSquareWarning, ShieldCheck } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUpRight, CircleCheck, CircleDashed, CircleMinus, CircleX, Clock, Eye, KeyRound, Layers, Lock, MessageSquareWarning, ShieldCheck, TriangleAlert } from "lucide-react";
 import { ServiceIcon } from "@/components/service-icon";
 import { CONTACT } from "@/lib/brand";
-import { SAPLING_CHECKED, SAPLING_SOURCES, SAPLING_UNCONFIRMED, SAPLING_WALLETS, STATUS_META, type SaplingStatus, type Source } from "@/lib/sapling";
+import {
+  PAUSE_COPY,
+  SAPLING_CHECKED,
+  SAPLING_SOURCES,
+  SAPLING_UNCONFIRMED,
+  SAPLING_WALLETS,
+  STATUS_META,
+  type PausePhase,
+  type SaplingStatus,
+  type Source,
+} from "@/lib/sapling";
 
 // The serif accent the NU8 page uses, so the two guides match.
 const serif = localFont({ src: "../../assets/fonts/InstrumentSerif-Italic.ttf", style: "italic", weight: "400", display: "swap" });
@@ -53,7 +63,7 @@ function StatusPill({ status }: { status: SaplingStatus }) {
 }
 
 /** The hero's picture: Sapling's door only opens outward, Ironwood's both ways. */
-function PoolFlow() {
+function PoolFlow({ phase }: { phase: PausePhase }) {
   return (
     <div className="relative rounded-2xl border border-white/10 bg-[#16140f]/75 p-5 text-[#f3eee3] shadow-[0_40px_120px_-40px_rgba(0,0,0,0.9)] backdrop-blur-md sm:p-6">
       <div className="grid items-center gap-3 sm:grid-cols-[1fr_auto_1fr] sm:gap-5">
@@ -65,7 +75,12 @@ function PoolFlow() {
             <Lock aria-hidden="true" className="size-4 text-[#ff6b7a]" /> No new ZEC in
           </p>
           <p className="mt-1 flex items-center gap-1.5 text-sm">
-            <ShieldCheck aria-hidden="true" className="size-4 text-[#3ddc97]" /> Still spendable
+            {phase === "due" ? (
+              <TriangleAlert aria-hidden="true" className="size-4 text-[#f4b728]" />
+            ) : (
+              <ShieldCheck aria-hidden="true" className="size-4 text-[#3ddc97]" />
+            )}{" "}
+            {PAUSE_COPY[phase].out}
           </p>
         </div>
         <div className="flex items-center justify-center gap-2 text-[#f4b728] sm:flex-col sm:gap-1">
@@ -83,8 +98,8 @@ function PoolFlow() {
         </div>
       </div>
       <p className="mt-4 border-t border-white/10 pt-4 text-sm text-[#c9c1b3]">
-        NU8 sets no date after which Sapling can&apos;t be spent; ZIP 219 leaves that to a future proposal. The Zcash Foundation
-        encourages moving to Ironwood soon, in smaller steps over time.
+        NU8 itself set no end date for Sapling. On December 22, ten Zcash teams proposed one: a pause from January 12, 2027, until
+        quantum recovery goes live.
       </p>
     </div>
   );
@@ -94,8 +109,8 @@ const TIPS = [
   {
     icon: Layers,
     title: "Move in smaller steps",
-    body: "Every withdrawal from Sapling reveals the amount that leaves it. Moving everything at once, or quickly, can reveal more than moving smaller amounts over time.",
-    sources: [S.zf, S.zip219],
+    body: "Every withdrawal from Sapling reveals the amount that leaves it. Moving everything at once, or quickly, can reveal more than moving smaller amounts over time. Just leave enough time to finish before January 12, in case the pause goes ahead.",
+    sources: [S.zf, S.zip219, S.pause],
   },
   {
     icon: Eye,
@@ -117,7 +132,46 @@ const TIPS = [
   },
 ];
 
-export function SaplingView() {
+const RECOVERY = "The plan is to reopen Sapling with a recovery that doesn't rely on today's cryptography.";
+
+/** The proposed pause: what it is, where it stands, and who shouldn't wait. */
+function PauseNotice({ phase }: { phase: PausePhase }) {
+  const copy = PAUSE_COPY[phase];
+  const facts = [
+    {
+      q: "What is proposed?",
+      a: "A network change that stops every Sapling transaction from January 12, 2027: moving out, and moving within Sapling. Ironwood and transparent ZEC aren't part of it.",
+    },
+    { q: "Is it decided?", a: copy.decided },
+    { q: "What if I don't move in time?", a: `Your ZEC isn't lost, but nobody could spend it until Sapling reopens. ${RECOVERY}` },
+    {
+      q: "Who shouldn't wait?",
+      a: "Anyone with keys exported from zcashd, or keys that don't come from a seed phrase they still have. The proposal warns that recovery may not cover those.",
+    },
+  ];
+  return (
+    <section id="pause" aria-labelledby="pause-title" className="scroll-mt-20 rounded-2xl border border-line bg-surface p-5 shadow-card sm:p-8">
+      <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-warn-soft px-2.5 py-1 text-xs font-semibold text-warn">
+        <TriangleAlert aria-hidden="true" className="size-3.5" />
+        {copy.badge}
+      </span>
+      <h2 id="pause-title" className="mt-3 text-balance text-2xl font-semibold tracking-tight">
+        Sapling could be paused on January 12
+      </h2>
+      <dl className="mt-6 grid gap-x-10 gap-y-6 sm:grid-cols-2">
+        {facts.map((f) => (
+          <div key={f.q}>
+            <dt className="font-medium">{f.q}</dt>
+            <dd className="mt-1 text-sm text-muted">{f.a}</dd>
+          </div>
+        ))}
+      </dl>
+      <Cite sources={[S.pause, S.pausePoll]} className="mt-6 text-subtle" />
+    </section>
+  );
+}
+
+export function SaplingView({ phase }: { phase: PausePhase }) {
   return (
     <div className="space-y-16">
       <section className="relative isolate -mt-8 flex min-h-[600px] flex-col justify-center py-16 text-[#f3eee3] sm:-mt-10 lg:py-20">
@@ -136,8 +190,7 @@ export function SaplingView() {
                 </span>
               </h1>
               <p className="mt-6 max-w-[54ch] text-pretty text-lg text-[#c9c1b3]">
-                Your Sapling ZEC can still be spent, and NU8 sets no deadline for it. But Sapling can&apos;t take in new ZEC anymore. See
-                which wallets can move it to Ironwood today, and how to move it without giving away more than you need to.
+                {PAUSE_COPY[phase].hero}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-5">
@@ -147,17 +200,19 @@ export function SaplingView() {
               >
                 Can my wallet do it? <ArrowDown aria-hidden="true" className="size-4" />
               </a>
-              <Link href="/nu8" className="inline-flex items-center gap-2 text-sm font-medium text-[#f3eee3] underline-offset-4 hover:underline">
-                What else NU8 changed <ArrowRight aria-hidden="true" className="size-4" />
-              </Link>
+              <a href="#pause" className="inline-flex items-center gap-2 text-sm font-medium text-[#f3eee3] underline-offset-4 hover:underline">
+                About the pause <ArrowDown aria-hidden="true" className="size-4" />
+              </a>
             </div>
           </div>
           <div>
-            <PoolFlow />
-            <Cite sources={[S.zip219, S.zf]} className="mt-3 text-[#8f877a] [&_a]:decoration-white/25 [&_a:hover]:text-[#f3eee3]" />
+            <PoolFlow phase={phase} />
+            <Cite sources={[S.zip219, S.pause]} className="mt-3 text-[#8f877a] [&_a]:decoration-white/25 [&_a:hover]:text-[#f3eee3]" />
           </div>
         </div>
       </section>
+
+      <PauseNotice phase={phase} />
 
       <section id="wallets" aria-labelledby="wallets-title" className="scroll-mt-20 space-y-6">
         <div className="max-w-[65ch]">
@@ -209,6 +264,19 @@ export function SaplingView() {
         </div>
       </section>
 
+      <section aria-labelledby="old-title" className="max-w-[65ch] space-y-2">
+        <h2 id="old-title" className="text-lg font-semibold">
+          Sapling ZEC in an old wallet file or a bare key?
+        </h2>
+        <p className="text-sm text-muted">
+          Check old wallets, old zcashd folders and backups for Sapling ZEC you forgot. Argos, a desktop recovery tool from Sovright, reads
+          zcashd wallet.dat files, ZecWallet Lite seeds and wallet files, and standalone Sapling keys, then moves what it finds to an
+          address you choose. We haven&apos;t tested it. Get it only from its own site, and never send a wallet file or key to anyone who
+          offers to help.
+        </p>
+        <Cite sources={[S.argos, S.pause]} />
+      </section>
+
       <section aria-labelledby="ledger-title" className="max-w-[65ch] space-y-2">
         <h2 id="ledger-title" className="text-lg font-semibold">
           Sapling ZEC on a Ledger, from the old Zondax app?
@@ -251,12 +319,17 @@ export function SaplingView() {
           Once your ZEC is in Ironwood, the board shows which exchanges and wallets can send to you privately, each with an on-chain
           receipt anyone can check.
         </p>
-        <Link
-          href="/"
-          className="inline-flex h-11 items-center gap-2 rounded-lg bg-btn px-6 text-sm font-semibold text-btn-fg transition-opacity duration-150 hover:opacity-90"
-        >
-          Open the board <ArrowRight aria-hidden="true" className="size-4" />
-        </Link>
+        <div className="flex flex-wrap items-center gap-5">
+          <Link
+            href="/"
+            className="inline-flex h-11 items-center gap-2 rounded-lg bg-btn px-6 text-sm font-semibold text-btn-fg transition-opacity duration-150 hover:opacity-90"
+          >
+            Open the board <ArrowRight aria-hidden="true" className="size-4" />
+          </Link>
+          <Link href="/nu8" className="inline-flex items-center gap-2 text-sm font-medium underline-offset-4 hover:underline">
+            What else NU8 changed <ArrowRight aria-hidden="true" className="size-4" />
+          </Link>
+        </div>
       </section>
 
       <section aria-labelledby="sources-title" className="space-y-3 border-t border-line pt-8">
@@ -274,7 +347,7 @@ export function SaplingView() {
         </ul>
         <p className="text-xs text-subtle">
           Each row was read at its source on {SAPLING_CHECKED} unless it says otherwise, and cross-checked against the public wallet
-          migration census, except Nozy, which the census doesn&apos;t list. Can I Shield is independent and not part of any wallet team.
+          migration census of 19 December, except Nozy, Vizor and Zodl&apos;s new tool, which it doesn&apos;t cover. Can I Shield is independent and not part of any wallet team.
           If a source and this page disagree, the source wins.
         </p>
       </section>

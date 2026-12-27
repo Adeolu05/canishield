@@ -242,6 +242,8 @@ export interface WalletRow {
 /** The /sapling guide's card, light: which wallets can move Sapling ZEC to Ironwood. */
 export async function saplingCard({ rows, checked }: { rows: WalletRow[]; checked: string }) {
   const [loaded, icons] = await Promise.all([loadFonts(), Promise.all(rows.map((r) => iconDataUrl(r.slug)))]);
+  // 526px between the card's paddings, 10px between rows: more wallets, shorter rows.
+  const rowHeight = Math.min(78, Math.floor((526 - 10 * (rows.length - 1)) / rows.length));
   return new ImageResponse(
     (
       <div
@@ -288,7 +290,7 @@ export async function saplingCard({ rows, checked }: { rows: WalletRow[]; checke
             return (
               <div
                 key={r.slug}
-                style={{ display: "flex", alignItems: "center", height: 78, padding: "0 22px", gap: 18, borderRadius: 18, background: L.surface, border: `1.5px solid ${L.line}` }}
+                style={{ display: "flex", alignItems: "center", height: rowHeight, padding: "0 22px", gap: 18, borderRadius: 18, background: L.surface, border: `1.5px solid ${L.line}` }}
               >
                 {icons[i] ? (
                   <div style={{ display: "flex", width: 52, height: 52, borderRadius: 12, overflow: "hidden", border: `1px solid ${L.line}`, background: "#ffffff" }}>

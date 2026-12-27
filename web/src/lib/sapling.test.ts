@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { SAPLING_SOURCES, SAPLING_UNCONFIRMED, SAPLING_WALLETS, STATUS_META } from "./sapling";
+import { PAUSE_COPY, SAPLING_SOURCES, SAPLING_UNCONFIRMED, SAPLING_WALLETS, STATUS_META, saplingPausePhase } from "./sapling";
 import icons from "./service-icons.json";
 
 const serviceIconSrc = (slug: string) => (icons as Record<string, string>)[slug];
@@ -27,4 +27,18 @@ test("sapling: every wallet row is sourced, unique and has an icon", () => {
 test("sapling: an unconfirmed wallet is never also given a verdict", () => {
   const named = new Set(SAPLING_WALLETS.map((w) => w.name.toLowerCase()));
   for (const n of SAPLING_UNCONFIRMED) assert.ok(!named.has(n.toLowerCase()), n);
+});
+
+test("sapling: the pause wording follows the date", () => {
+  assert.equal(saplingPausePhase(Date.UTC(2026, 11, 27)), "polling");
+  // The community panel's poll runs to 23:59 UTC on 5 January.
+  assert.equal(saplingPausePhase(Date.UTC(2027, 0, 5, 23, 59, 59)), "polling");
+  assert.equal(saplingPausePhase(Date.UTC(2027, 0, 6)), "polled");
+  assert.equal(saplingPausePhase(Date.UTC(2027, 0, 11, 23, 59, 59)), "polled");
+  assert.equal(saplingPausePhase(Date.UTC(2027, 0, 12)), "due");
+});
+
+test("sapling: once the proposed date comes, nothing says the funds can still be spent", () => {
+  const { hero, out, badge, decided } = PAUSE_COPY.due;
+  assert.doesNotMatch([hero, out, badge, decided].join(" "), /still (be )?spen/i);
 });

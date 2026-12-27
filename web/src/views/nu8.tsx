@@ -8,6 +8,7 @@ import { getBoard } from "@/lib/queries";
 import { retestsAfter, type RetestRow } from "@/lib/upgrade";
 import { POOL_LABEL } from "@/lib/labels";
 import { ServiceIcon } from "@/components/service-icon";
+import { SAPLING_SOURCES } from "@/lib/sapling";
 import { SITE_URL } from "@/lib/site";
 import { HalftoneBonsai } from "@/components/halftone-bonsai";
 import { LocalTime } from "@/components/local-time";
@@ -16,7 +17,7 @@ import { Nu8Share } from "@/components/nu8-share";
 // The serif accent from the share cards, so the page and its card match.
 const serif = localFont({ src: "../../assets/fonts/InstrumentSerif-Italic.ttf", style: "italic", weight: "400", display: "swap" });
 
-type Source = (typeof SOURCES)[keyof typeof SOURCES];
+type Source = (typeof SOURCES)[keyof typeof SOURCES] | typeof SAPLING_SOURCES.pause;
 const fmt = (n: number) => n.toLocaleString("en-US");
 
 function Cite({ sources }: { sources: Source[] }) {
@@ -80,11 +81,11 @@ const ROLES: Role[] = [
     title: "I have ZEC in the Sapling pool (a zs… address)",
     urgent: false,
     body: [
-      "From NU8, no new ZEC can enter the Sapling pool. Your Sapling funds stay fully spendable: you can send them to Ironwood, to a transparent address, or to another Sapling address.",
-      "NU8 sets no date after which Sapling can't be spent. Moving to Ironwood when it suits you avoids a rush later.",
+      "From NU8, no new ZEC can enter the Sapling pool. NU8 itself doesn't stop you spending what's already there: you can send it to Ironwood, to a transparent address, or to another Sapling address.",
+      "That may change. A proposal would pause every Sapling transaction from January 12, 2027. If you plan to move to Ironwood, do it before then. The Sapling guide has where the proposal stands.",
     ],
     action: { href: "/sapling", label: "Which wallets can move it" },
-    sources: [SOURCES.zip219],
+    sources: [SOURCES.zip219, SAPLING_SOURCES.pause],
   },
   {
     id: "exchange",

@@ -1,9 +1,13 @@
 import type { Metadata } from "next";
+import { saplingPausePhase } from "@/lib/sapling";
 import { SaplingView } from "@/views/sapling";
+
+// The wording about the proposed pause follows the date, so rebuild at most once an hour.
+export const revalidate = 3600;
 
 const title = "Moving out of Sapling";
 const description =
-  "After NU8, Zcash's Sapling pool takes no new ZEC. Which wallets can move Sapling funds to Ironwood today, and how to reveal less when you do. Every row sourced.";
+  "A proposal would pause Sapling withdrawals from January 12, 2027. Which Zcash wallets can move Sapling ZEC to Ironwood today, and what each way reveals. Every row sourced.";
 
 export const metadata: Metadata = {
   title,
@@ -15,5 +19,5 @@ export const metadata: Metadata = {
 };
 
 export default function SaplingPage() {
-  return <SaplingView />;
+  return <SaplingView phase={saplingPausePhase()} />;
 }
