@@ -5,7 +5,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { ServiceIcon } from "./service-icon";
-import { ArrowRight, ArrowRightLeft, Braces, CornerDownLeft, FlaskConical, LayoutGrid, Radio, Rocket, Search, Send, Store } from "lucide-react";
+import { ArrowRight, ArrowRightLeft, Braces, CornerDownLeft, FlaskConical, HandHeart, LayoutGrid, Radio, Rocket, Search, Send, Store } from "lucide-react";
 
 interface Item {
   id: string;
@@ -30,6 +30,7 @@ const ACTIONS: Item[] = [
   { id: "a-testnet", label: "Testnet board", href: "/testnet", group: "Jump to", icon: FlaskConical, keywords: "taz rehearsal" },
   { id: "a-test", label: "Run a test", hint: "mainnet", href: "/test", group: "Jump to", icon: Send, keywords: "start new" },
   { id: "a-test-t", label: "Run a test", hint: "testnet", href: "/testnet/test", group: "Jump to", icon: Send, keywords: "start new taz" },
+  { id: "a-support", label: "Support", hint: "donate", href: "/support", group: "Jump to", icon: HandHeart, keywords: "donate donation tip fund costs" },
   { id: "a-api", label: "Results API", hint: "JSON", href: "/api/results.json", external: true, group: "Jump to", icon: Braces, keywords: "export data json" },
 ];
 

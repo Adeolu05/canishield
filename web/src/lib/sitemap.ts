@@ -14,6 +14,7 @@ const STATIC_PAGES: Array<{ path: string; changeFrequency: "hourly" | "daily" | 
   { path: "/testnet", changeFrequency: "daily", priority: 0.4 },
   { path: "/about", changeFrequency: "weekly", priority: 0.5 },
   { path: "/developers", changeFrequency: "weekly", priority: 0.5 },
+  { path: "/support", changeFrequency: "weekly", priority: 0.3 },
   { path: "/privacy", changeFrequency: "weekly", priority: 0.2 },
   { path: "/terms", changeFrequency: "weekly", priority: 0.2 },
 ];
