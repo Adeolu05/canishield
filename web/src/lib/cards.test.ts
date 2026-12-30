@@ -41,6 +41,15 @@ test("cards: every fixed card renders to a PNG", async () => {
   }
 });
 
+test("cards: the board card draws with a full board, a short one and an empty one", async () => {
+  const slugs = ["zodl", "zingo", "vizor", "edge", "gemini", "binance", "okx", "kraken", "kucoin", "mexc", "gate", "ledger", "trezor"];
+  for (const n of [slugs.length, 4, 1, 0]) {
+    const tiles = slugs.slice(0, n).map((slug): WallTile => ({ slug, verdict: "ironwood" }));
+    const png = Buffer.from(await (await cards.boardCard({ network: "testnet", tiles, proven: n, total: n })).arrayBuffer());
+    assert.equal(png.subarray(1, 4).toString(), "PNG", String(n));
+  }
+});
+
 test("cards: the logo wall puts tested services first and never drops or repeats one", () => {
   const all: WallTile[] = [
     ...["a", "b", "c", "d"].map((slug): WallTile => ({ slug, verdict: "ironwood" })),

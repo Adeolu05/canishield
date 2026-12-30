@@ -157,10 +157,14 @@ export function wallOrder<T extends WallTile>(all: T[], max: number): T[] {
 
 /** The board: a wall of real logos, each wearing its current verdict. */
 export async function boardCard({ network, tiles, proven, total }: { network: "mainnet" | "testnet"; tiles: WallTile[]; proven: number; total: number }) {
-  const COLS = 4;
   const withIcon = (await Promise.all(tiles.map(async (s) => ({ ...s, icon: await iconDataUrl(s.slug) })))).filter((s) => s.icon);
-  const wall = wallOrder(withIcon, COLS * 5);
-  const columns = Array.from({ length: COLS }, (_, c) => wall.filter((_, i) => i % COLS === c));
+  // A short board (testnet) gets a few big tiles, fully in view; a long one fills a wall that runs off the edges.
+  const few = withIcon.length < 12;
+  const { cols, tile, gap, left, top, steps } = few
+    ? { cols: 2, tile: 206, gap: 44, left: 664, top: 78, steps: [0, 36] }
+    : { cols: 4, tile: 146, gap: 30, left: 640, top: -118, steps: [0, 88, 30, 118] };
+  const wall = wallOrder(withIcon, few ? 4 : cols * 5);
+  const columns = Array.from({ length: cols }, (_, c) => wall.filter((_, i) => i % cols === c));
   const testnet = network === "testnet";
   return poster({
     live: true,
@@ -172,17 +176,17 @@ export async function boardCard({ network, tiles, proven, total }: { network: "m
     textWidth: 600,
     // Upright tiles in stepped columns: Satori clips images inside a rotated box.
     art: (
-      <div style={{ display: "flex", position: "absolute", left: 640, top: -118, gap: 30 }}>
+      <div style={{ display: "flex", position: "absolute", left, top, gap }}>
         {columns.map((col, c) => (
-          <div key={c} style={{ display: "flex", flexDirection: "column", gap: 30, marginTop: [0, 88, 30, 118][c] }}>
+          <div key={c} style={{ display: "flex", flexDirection: "column", gap, marginTop: steps[c] }}>
             {col.map((s) => (
-              <div key={s.slug} style={{ display: "flex", position: "relative", width: 146, height: 146 }}>
-                <div style={{ display: "flex", width: 146, height: 146, borderRadius: 34, overflow: "hidden", background: "#ffffff", alignItems: "center", justifyContent: "center" }}>
+              <div key={s.slug} style={{ display: "flex", position: "relative", width: tile, height: tile }}>
+                <div style={{ display: "flex", width: tile, height: tile, borderRadius: Math.round(tile * 0.233), overflow: "hidden", background: "#ffffff", alignItems: "center", justifyContent: "center" }}>
                   {/* eslint-disable-next-line @next/next/no-img-element -- Satori renders <img>, not next/image */}
-                  <img src={s.icon} width={146} height={146} alt="" style={{ objectFit: "contain" }} />
+                  <img src={s.icon} width={tile} height={tile} alt="" style={{ objectFit: "contain" }} />
                 </div>
                 <div style={{ display: "flex", position: "absolute", right: -14, bottom: -14 }}>
-                  <Badge verdict={s.verdict} size={58} />
+                  <Badge verdict={s.verdict} size={Math.round(tile * 0.4)} />
                 </div>
               </div>
             ))}
