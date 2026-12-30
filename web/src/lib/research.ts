@@ -82,9 +82,9 @@ export const researchLabel = (claim: Pick<ResearchClaimRow, "claim" | "serviceId
 export const researchLine = (r: Pick<ResearchClaimRow, "claim" | "source">) =>
   `${RESEARCH_CLAIM[r.claim].label} · per ${researchSource(r.source).name}`;
 
-/** One claim line on the board: a listing or a research claim, always with its source. */
+/** One claim line on the board: the service's own rule, a listing or a research claim, always with its source. */
 export interface ClaimLine {
-  kind: "listing" | "research";
+  kind: "official" | "listing" | "research";
   label: string;
   source: string;
   title: string;
@@ -94,6 +94,12 @@ export interface ClaimLine {
 /** Stable sort: services whose research says they dropped ZEC go last. */
 export const inactiveLast = <T extends { inactive: boolean }>(rows: T[]) =>
   rows.map((r, i) => [r, i] as const).sort(([a, i], [b, j]) => Number(a.inactive) - Number(b.inactive) || i - j).map(([r]) => r);
+
+/** Stable sort: services whose own site states a rule go first, since that is the closest thing to an answer. */
+export const officialFirst = <T extends { claims: ClaimLine[] }>(rows: T[]) => {
+  const has = (r: T) => Number(r.claims.some((c) => c.kind === "official"));
+  return rows.map((r, i) => [r, i] as const).sort(([a, i], [b, j]) => has(b) - has(a) || i - j).map(([r]) => r);
+};
 
 /** Export shape. Carries `researchClaim` (the researcher's original code, never changed), never `outcome` or `listedClaim`. */
 export function researchJson(r: ResearchClaimRow, slug: string, now: Date, reports: Report[] = []) {

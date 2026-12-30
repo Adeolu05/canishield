@@ -20,6 +20,7 @@ import {
 } from "@/lib/deposit-core";
 import { depositsEnabled, getDepositCheck } from "@/lib/deposit-checks";
 import { NETWORKS, basePath, type NetworkId } from "@/lib/network";
+import { pickService } from "@/lib/pick-service";
 import { listServices } from "@/lib/queries";
 import { isTester } from "@/lib/tester-token";
 
@@ -96,7 +97,7 @@ export async function DepositStartView({ network, preselected }: { network: Netw
       </div>
       <PrivacyNotice />
       {services.length === 0 && <p className="text-sm text-muted">No exchanges or swap services are listed on {network} yet.</p>}
-      <DepositStartForm network={network} unit={NETWORKS[network].unit} services={services.map((s) => ({ id: s.id, name: s.name }))} preselected={preselected} />
+      <DepositStartForm network={network} unit={NETWORKS[network].unit} services={services.map((s) => ({ id: s.id, name: s.name }))} preselected={pickService(services, preselected)} />
       <p className="text-xs text-subtle">
         Withdrawals instead?{" "}
         <Link href={`${base}/test`} className="font-medium text-foreground underline underline-offset-2">

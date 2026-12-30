@@ -1,7 +1,13 @@
 import type { Metadata } from "next";
+import { BRAND } from "@/lib/brand";
 import { BoardView } from "@/views/board";
 
-export const metadata: Metadata = { alternates: { canonical: "/" } };
+// Says what the site answers in the words people search for; the brand alone doesn't.
+export const metadata: Metadata = {
+  title: { absolute: `${BRAND.name} Which exchanges and wallets send shielded ZEC` },
+  description: "See which Zcash exchanges and wallets can send ZEC to a shielded address, which refuse, and where each answer comes from. Free and independent.",
+  alternates: { canonical: "/" },
+};
 
 // Rebuild the board about once a minute. Scanner status and live exchange
 // pauses are fetched in the browser, so they are not frozen in this HTML.

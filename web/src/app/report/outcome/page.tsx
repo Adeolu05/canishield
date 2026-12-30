@@ -5,6 +5,7 @@ import { OutcomeForm } from "@/components/outcome-form";
 import { outcomeReportsEnabled } from "@/lib/network";
 import { AMOUNT_BANDS, AMOUNT_BAND_LABEL, OUTCOME_RESULTS, OUTCOME_RESULT_LABEL, OUTCOME_ROUTES, OUTCOME_ROUTE_LABEL } from "@/lib/outcome";
 import { OUTCOME_SERVICE_KINDS } from "@/lib/outcome-store";
+import { pickService } from "@/lib/pick-service";
 import { listServices } from "@/lib/queries";
 
 export const metadata = {
@@ -55,7 +56,7 @@ export default async function OutcomePage(props: PageProps<"/report/outcome">) {
         results={OUTCOME_RESULTS.map((r) => ({ value: r, ...OUTCOME_RESULT_LABEL[r] }))}
         bands={AMOUNT_BANDS.map((b) => ({ value: b, label: AMOUNT_BAND_LABEL[b] }))}
         routes={OUTCOME_ROUTES.map((r) => ({ value: r, ...OUTCOME_ROUTE_LABEL[r] }))}
-        preselected={typeof service === "string" && services.some((s) => s.id === service) ? service : undefined}
+        preselected={pickService(services, service)}
         today={today}
       />
     </div>
