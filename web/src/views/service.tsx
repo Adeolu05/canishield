@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight, Ban, CircleCheck, ClipboardCheck, ExternalLink, FileSearch } from "lucide-react";
+import { ArrowRight, Ban, Building2, CircleCheck, ClipboardCheck, ExternalLink, FileSearch } from "lucide-react";
 import type { Report, ResearchClaimRow, Test } from "@zecproof/db";
 import { RESEARCH_CLAIM, researchLabel, researchSource, resolutionFor } from "@/lib/research";
 import { FORM_CHECK_LABEL, FORM_CHECK_METHOD, canLogFormChecks } from "@/lib/form-check";
@@ -15,6 +15,7 @@ import { ADDRESS_TYPE_LABEL, ADDRESS_TYPE_TECHNICAL, POOL_LABEL } from "@/lib/la
 import { NETWORKS, basePath, canCreateTests, formatAmount, outcomeReportsEnabled, type NetworkId } from "@/lib/network";
 import { OUTCOME_SERVICE_KINDS } from "@/lib/outcome-store";
 import { isoDay, reviewedLabel, shortDate, verdictFor } from "@/lib/present";
+import { officialHost, officialReadAt, officialRule, type OfficialRule } from "@/lib/official";
 import { describeResearch, isAutoListingNote, latestDate, plainStatus, zecHubListing } from "@/lib/plain";
 import { moveWords } from "@/lib/wording";
 import { acceptedOutcomes, getServiceDetail, liveStatusFor } from "@/lib/queries";
@@ -309,6 +310,30 @@ function ResearchCard({ claim, now, reports }: { claim: ResearchClaimRow; now: D
   );
 }
 
+/** The service's own published rule. Never styled as evidence: dashed, like every other claim. */
+function OfficialCard({ rule, now }: { rule: OfficialRule; now: Date }) {
+  const read = officialReadAt(rule);
+  return (
+    <article className="rounded-xl border border-dashed border-line-strong bg-surface p-4 text-sm">
+      <p className="text-pretty">{rule.detail}</p>
+      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-subtle">
+        <a href={rule.url} className="inline-flex items-center gap-1 font-medium text-accent-ink hover:underline" rel="noreferrer nofollow" target="_blank">
+          Check it on {officialHost(rule)} <ExternalLink aria-hidden="true" className="size-3" />
+        </a>
+        <span>
+          Read <time dateTime={rule.readAt}>{shortDate(read, now)}</time>
+          {rule.pageDate && (
+            <>
+              , page dated <time dateTime={rule.pageDate}>{shortDate(new Date(`${rule.pageDate}T00:00:00Z`), now)}</time>
+            </>
+          )}
+        </span>
+        {isStale(read, now) && <StaleChip />}
+      </div>
+    </article>
+  );
+}
+
 function SectionTitle({ title, hint }: { title: string; hint?: string }) {
   return (
     <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -339,6 +364,10 @@ export async function ServiceView({ network, slug }: { network: NetworkId; slug:
   ]);
   const live = liveRow ? presentLive(liveRow, now) : null;
   const words = moveWords(service.kind);
+  const rule = officialRule(service.slug, network);
+  // Its own rule is the answer only until someone tests it. A "yes" stays neutral: nobody has proven it.
+  const ruleAnswers = !!rule && readiness === "untested";
+  const answerTone = ruleAnswers && rule.can === "not_shielded" ? "warn" : verdict.tone;
   const status = plainStatus({
     readiness,
     kind: service.kind,
@@ -352,6 +381,7 @@ export async function ServiceView({ network, slug }: { network: NetworkId; slug:
     researchReadAt: latestDate(research.map((r) => r.readAt)),
     zecHub: zecHubListing(listings),
     researchSentence: describeResearch(research, visible),
+    official: rule && { rule, name: service.name },
     now,
   });
   const listingNote = isAutoListingNote(service.notes) ? null : service.notes;
@@ -419,11 +449,11 @@ export async function ServiceView({ network, slug }: { network: NetworkId; slug:
         </div>
 
         <div role="status" className="flex items-start gap-4 rounded-xl border border-line bg-surface p-4 shadow-card">
-          <span className={`grid size-9 shrink-0 place-items-center rounded-lg ${TONE_SOFT[verdict.tone]}`}>
-            <StatusIcon icon={verdict.icon} className="size-5" />
+          <span className={`grid size-9 shrink-0 place-items-center rounded-lg ${TONE_SOFT[answerTone]}`}>
+            {ruleAnswers ? <Building2 aria-hidden="true" className="size-5" /> : <StatusIcon icon={verdict.icon} className="size-5" />}
           </span>
           <div>
-            <p className={`text-lg font-semibold leading-snug ${TONE_TEXT[verdict.tone]}`}>{status.line}</p>
+            <p className={`text-lg font-semibold leading-snug ${TONE_TEXT[answerTone]}`}>{status.line}</p>
             <p className="mt-1 text-sm text-muted">{status.checked}</p>
             {listingNote && <p className="mt-1 text-sm text-subtle">{listingNote}</p>}
           </div>
@@ -431,6 +461,13 @@ export async function ServiceView({ network, slug }: { network: NetworkId; slug:
         {live && <LiveLine v={live} now={now} />}
         {record && <BeforeYouSend record={record} serviceId={service.id} reportOpen={reportOpen} deposit={depositLine} />}
       </div>
+
+      {rule && (
+        <section className="space-y-4">
+          <SectionTitle title={`What ${service.name} says`} hint="its own rule, not a CanIShield test" />
+          <OfficialCard rule={rule} now={now} />
+        </section>
+      )}
 
       <section className="space-y-4">
         <SectionTitle title="On-chain evidence" hint="txid, block and viewing key for every verified payment" />

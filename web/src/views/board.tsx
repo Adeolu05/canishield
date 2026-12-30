@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, BadgeCheck, Braces, Clock, FileCode, FileText, Users } from "lucide-react";
+import { ArrowRight, BadgeCheck, Braces, Building2, Clock, FileCode, FileText, Users } from "lucide-react";
 import type { AddressType, Pool, Report, Test } from "@zecproof/db";
 import type { Readiness } from "@/lib/evidence";
 import { LISTED_CLAIM, STALE_AFTER_DAYS, reportDate, testDate } from "@/lib/evidence";
@@ -18,8 +18,9 @@ import { DEPOSIT_ADDRESS_LABEL, DEPOSIT_RESULT_LABEL, DEPOSIT_SERVICE_KINDS, rou
 import type { DepositCellView } from "./board-client";
 import { isBothWays } from "@/lib/board-order";
 import { SITE_URL } from "@/lib/site";
-import { RESEARCH_CLAIM, inactiveLast, isInactive, researchLabel, researchSource, resolutionFor, type ClaimLine } from "@/lib/research";
+import { RESEARCH_CLAIM, inactiveLast, isInactive, officialFirst, researchLabel, researchSource, resolutionFor, type ClaimLine } from "@/lib/research";
 import { FORM_CHECK_METHOD } from "@/lib/form-check";
+import { officialHost, officialLabel, officialReadAt, officialRule } from "@/lib/official";
 import {
   EVIDENCE_KIND_LABEL,
   describeResearch,
@@ -386,6 +387,9 @@ function Legend() {
           <Users aria-hidden="true" className="size-4 text-info" /> community reported
         </li>
         <li className={item}>
+          <Building2 aria-hidden="true" className="size-4" /> the service&apos;s own rule, not a test
+        </li>
+        <li className={item}>
           <FileText aria-hidden="true" className="size-4 text-listed" /> unverified listing
         </li>
         <li className={item}>
@@ -478,6 +482,7 @@ export async function BoardView({ network, dynamic = true }: { network: NetworkI
     const community = serviceReports.filter((r) => r.tier === "community");
     const ownTests = verified.filter((t) => t.serviceId === service.id);
     const serviceResearch = researchBy.get(service.id) ?? [];
+    const rule = officialRule(service.slug, network);
     const status = plainStatus({
       readiness,
       kind: service.kind,
@@ -491,6 +496,7 @@ export async function BoardView({ network, dynamic = true }: { network: NetworkI
       researchReadAt: latestDate(serviceResearch.map((r) => r.readAt)),
       zecHub: zecHubListing(listings),
       researchSentence: describeResearch(serviceResearch, serviceReports),
+      official: rule && { rule, name: service.name },
       now,
     });
     if (strongest === "verified" || strongest === "community" || deposit) {
@@ -509,8 +515,11 @@ export async function BoardView({ network, dynamic = true }: { network: NetworkI
             : undefined,
       });
     } else {
-      // One line per source. ZecHub: the UA claim if listed, else the t-address claim.
+      // One line per source, the service's own rule first. ZecHub: the UA claim if listed, else the t-address claim.
       const claims: ClaimLine[] = [];
+      if (rule) {
+        claims.push({ kind: "official", label: officialLabel(rule), source: officialHost(rule), title: `${rule.detail} Read ${shortDate(officialReadAt(rule), now)}.`, inactive: false });
+      }
       const listed = [cells.ironwood_ua, cells.full_ua, cells.transparent].find((x) => x.tier === "listing");
       if (listed && listed.tier === "listing") {
         const source = c.ironwood_ua.source ?? c.transparent.source ?? "a listing";
@@ -728,7 +737,7 @@ export async function BoardView({ network, dynamic = true }: { network: NetworkI
         <LatestOutcomes rows={latestOutcomes} reportOpen={outcomeReportsEnabled()} />
 
         <UntestedList
-          rows={inactiveLast(untested)}
+          rows={inactiveLast(officialFirst(untested))}
           note={network === "mainnet" && !testsOpen ? "Mainnet tests aren't open yet; the flow can be tried on testnet" : undefined}
         />
 

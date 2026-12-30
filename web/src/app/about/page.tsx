@@ -97,6 +97,10 @@ export default function AboutPage() {
                   <strong>Source-checked:</strong> read from a wallet&apos;s code. Not a payment.
                 </li>
                 <li>
+                  <strong>The service&apos;s own rule:</strong> what an exchange or wallet says on its own site, with the link and the day we read it. Not a
+                  test, so it never counts as one.
+                </li>
+                <li>
                   <strong>Unverified listing:</strong> someone else&apos;s claim, such as the ZecHub Wiki. Shown, but never counted as tested.
                 </li>
               </ul>

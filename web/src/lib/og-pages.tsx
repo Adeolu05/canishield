@@ -6,6 +6,7 @@ import { readinessOf } from "./evidence";
 import { ADDRESS_TYPE_LABEL, POOL_LABEL } from "./labels";
 import { formatAmount, type NetworkId } from "./network";
 import { OUTCOME_VISUAL, verdictFor } from "./present";
+import { officialRule, officialSentence } from "./official";
 import { getBoard, getServiceDetail, getTest } from "./queries";
 import { isPublishedReceipt } from "./receipt-meta";
 
@@ -23,12 +24,13 @@ export async function serviceOgImage(network: NetworkId, slug: string) {
   // A published deposit check is evidence too: one line under the verdict, as on the service page.
   const deposit = newestDeposit(await publishedDeposits(network, detail.service.id).catch(() => []));
   const summary = deposit ? depositSummary(deposit) : null;
+  const rule = verdict === "untested" ? officialRule(detail.service.slug, network) : null;
   return serviceCard({
     network,
     slug: detail.service.slug,
     name: detail.service.name,
     verdict,
-    detail: v.detail,
+    detail: rule ? officialSentence(rule, detail.service.name) : v.detail,
     deposits: summary?.status,
   });
 }

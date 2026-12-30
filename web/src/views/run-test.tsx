@@ -5,6 +5,7 @@ import { SubmitOnce } from "@/components/submit-once";
 import { ADDRESS_TYPES, ADDRESS_TYPE_HINT, ADDRESS_TYPE_LABEL } from "@/lib/labels";
 import { NETWORKS, basePath, canCreateTests, type NetworkId } from "@/lib/network";
 import { depositsEnabled } from "@/lib/deposit-checks";
+import { pickService } from "@/lib/pick-service";
 import { listServices } from "@/lib/queries";
 import { BUSY_FRESH, BUSY_PARAM } from "@/lib/test-limits";
 import { allCooldowns } from "@/lib/retest-store";
@@ -24,7 +25,7 @@ const longDay = (d: Date) => d.toLocaleDateString("en-US", { month: "long", day:
 
 export async function RunTestView({
   network,
-  preselected,
+  preselected: asked,
   preselectedType,
   busy,
 }: {
@@ -48,6 +49,7 @@ export async function RunTestView({
     );
   }
   const services = await listServices(network);
+  const preselected = pickService(services, asked);
   const unit = NETWORKS[network].unit;
   const base = basePath(network);
   const cooldowns = await allCooldowns(getDb(), network);

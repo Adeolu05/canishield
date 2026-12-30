@@ -4,6 +4,7 @@ import { ClipboardCheck } from "lucide-react";
 import { FormCheckForm } from "@/components/form-check-form";
 import { canLogFormChecks } from "@/lib/form-check";
 import { ADDRESS_TYPES, ADDRESS_TYPE_HINT, ADDRESS_TYPE_LABEL } from "@/lib/labels";
+import { pickService } from "@/lib/pick-service";
 import { getReferenceAddresses, listServices } from "@/lib/queries";
 
 export const metadata = { title: "Log a form check" };
@@ -46,7 +47,7 @@ export default async function FormCheckPage(props: PageProps<"/report/form-check
         services={services.map((s) => ({ id: s.id, name: s.name }))}
         references={references}
         types={ADDRESS_TYPES.map((t) => ({ value: t, label: ADDRESS_TYPE_LABEL[t], hint: ADDRESS_TYPE_HINT[t] }))}
-        preselected={typeof service === "string" ? service : undefined}
+        preselected={pickService(services, service)}
         today={today}
       />
     </div>

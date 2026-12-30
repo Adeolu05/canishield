@@ -2,6 +2,7 @@
 // ./evidence. This file only chooses words, and it never calls a listing a test.
 import type { AddressType, Report, ResearchClaimRow, Service } from "@zecproof/db";
 import type { Readiness } from "./evidence";
+import { officialReadAt, officialSentence, type OfficialRule } from "./official";
 import { shortDate } from "./present";
 import { RESEARCH_CLAIM, researchSource, resolutionFor } from "./research";
 import { isSelfSend } from "./wording";
@@ -142,6 +143,8 @@ export interface StatusInput {
   zecHub: ZecHubListing;
   /** A full sentence, used only when we have no ZecHub listing. Null if there is no research. */
   researchSentence: string | null;
+  /** What the service's own site says, with the name to attribute it to. Only used when nothing has been tested. */
+  official?: { rule: OfficialRule; name: string } | null;
   now?: Date;
 }
 
@@ -172,6 +175,17 @@ function untestedLine(zecHub: ZecHubListing, researchSentence: string | null): s
 
 export function plainStatus(input: StatusInput): ServiceStatus {
   const now = input.now ?? new Date();
+  if (input.readiness === "untested" && input.official) {
+    const { rule, name } = input.official;
+    const next = rule.can === "not_shielded" ? ` ${isSelfSend(input.kind) ? WALLET_FALLBACK : FALLBACK}` : "";
+    return {
+      line: `${officialSentence(rule, name)}${next}`,
+      checked: `From ${name}'s own site, read ${shortDate(officialReadAt(rule), now)}. No shielded withdrawal tested by CanIShield yet.`.replace(
+        "withdrawal",
+        isSelfSend(input.kind) ? "send" : "withdrawal",
+      ),
+    };
+  }
   const line = statusLine(input.readiness, input.zecHub, input.researchSentence, isSelfSend(input.kind));
   const checked = checkedLine(input.ownCheckedAt, input.listingReadAt, input.researchReadAt, now);
   return { line, checked };

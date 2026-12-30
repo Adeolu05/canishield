@@ -4,7 +4,7 @@
 // so the server can render everything else and pass it in only as `children`.
 import Link from "next/link";
 import { createContext, useContext, useDeferredValue, useState, type ReactNode } from "react";
-import { ArrowLeftRight, ArrowRight, BadgeCheck, Ban, ChevronDown, CircleDashed, Clock, FileSearch, FileText, Lock, Search, Users, X } from "lucide-react";
+import { ArrowLeftRight, ArrowRight, BadgeCheck, Ban, Building2, ChevronDown, CircleDashed, Clock, FileSearch, FileText, Lock, Search, Users, X } from "lucide-react";
 import { ServiceIcon } from "@/components/service-icon";
 import type { AddressType } from "@zecproof/db";
 import { ADDRESS_TYPE_HINT, ADDRESS_TYPE_LABEL, ADDRESS_TYPE_TECHNICAL } from "@/lib/labels";
@@ -56,7 +56,7 @@ export interface UntestedRowView {
   href: string;
   /** Null when tests can't be created on this network (mainnet, unless enabled). */
   testHref: string | null;
-  /** Every source's claim, one line each: ZecHub listings and community research, never merged. */
+  /** Every source's claim, one line each: the service's own rule, ZecHub listings and community research, never merged. */
   claims: ClaimLine[];
   /** Research says the service dropped ZEC; sorted last. */
   inactive: boolean;
@@ -477,16 +477,16 @@ export function UntestedList({ rows, note }: { rows: UntestedRowView[]; note?: s
         <h2 id="untested-title" className="scroll-mt-20 text-lg font-semibold tracking-tight">
           Not yet tested <span className="font-normal text-subtle tabular-nums">· {filtered.length}</span>
         </h2>
-        <p className="text-xs text-subtle">{note ?? "Listings and research are other people's claims; a test turns them into evidence"}</p>
+        <p className="text-xs text-subtle">{note ?? "Claims, not proof: a test turns them into evidence"}</p>
       </div>
       {kinds.length > 1 && (
         <div role="group" aria-label="Filter by kind" className="flex flex-wrap gap-2">
           <button type="button" aria-pressed={kind === null} onClick={() => setKind(null)} className={chip(kind === null)}>
-            All <span className="tabular-nums opacity-70">{searched.length}</span>
+            All <span className="tabular-nums opacity-90">{searched.length}</span>
           </button>
           {kinds.map((k) => (
             <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(kind === k ? null : k)} className={chip(kind === k)}>
-              {KIND_LABEL[k] ?? k} <span className="tabular-nums opacity-70">{searched.filter((r) => r.kind === k).length}</span>
+              {KIND_LABEL[k] ?? k} <span className="tabular-nums opacity-90">{searched.filter((r) => r.kind === k).length}</span>
             </button>
           ))}
         </div>
@@ -513,12 +513,12 @@ export function UntestedList({ rows, note }: { rows: UntestedRowView[]; note?: s
                 {r.claims.length ? (
                   <ul className="mt-3 space-y-1.5 text-[13px] leading-5">
                     {r.claims.map((c) => {
-                      const Icon = c.inactive ? Ban : c.kind === "research" ? FileSearch : FileText;
+                      const Icon = c.inactive ? Ban : c.kind === "official" ? Building2 : c.kind === "research" ? FileSearch : FileText;
                       return (
-                        <li key={`${c.kind}-${c.source}`} title={c.title} className={`flex items-start gap-2 ${c.inactive ? "text-muted" : "text-listed"}`}>
+                        <li key={`${c.kind}-${c.source}`} title={c.title} className={`flex items-start gap-2 ${c.inactive ? "text-muted" : c.kind === "official" ? "font-medium text-foreground" : "text-listed"}`}>
                           <Icon aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
                           <span>
-                            {c.label} <span className="text-subtle">· per {c.source}</span>
+                            {c.label} <span className="font-normal text-subtle">· per {c.source}</span>
                           </span>
                         </li>
                       );
