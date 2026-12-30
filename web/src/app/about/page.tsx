@@ -26,7 +26,7 @@ export default function AboutPage() {
           never have to take our word for it.
         </p>
       }
-      updated="2026-12-18"
+      updated="2026-12-30"
       sections={[
         {
           id: "why",
@@ -112,7 +112,8 @@ export default function AboutPage() {
             <>
               <p>
                 {BRAND.name} is built and maintained by David Peluola, an independent developer. It is not affiliated with, paid by or
-                sponsored by any exchange or wallet on the board.
+                sponsored by any exchange or wallet on the board. Running costs are paid by David and by{" "}
+                <a href="/support">donations</a>, which never change a result.
               </p>
               <p>
                 The code is open source (MIT) on{" "}

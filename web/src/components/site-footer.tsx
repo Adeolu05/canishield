@@ -20,6 +20,7 @@ const COLUMNS: { title: string; links: { href: string; label: string; external?:
       { href: "/about", label: "About and method" },
       { href: "/report/outcome", label: "Report an outcome" },
       { href: "/developers", label: "Developers and API" },
+      { href: "/support", label: "Support" },
       { href: CONTACT.repo, label: "Source code", external: true },
     ],
   },
