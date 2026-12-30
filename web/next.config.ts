@@ -44,11 +44,9 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/api/evidence/*": ["./public/evidence/**/*"],
     "/nu7/card": ["./assets/fonts/**/*"],
-    // Board and service link previews: Geist, and the service logos drawn on the card.
-    "/opengraph-image": ["./assets/fonts/**/*"],
-    "/testnet/opengraph-image": ["./assets/fonts/**/*"],
-    "/services/[slug]/opengraph-image": ["./assets/fonts/**/*", "./public/service-icons/**/*"],
-    "/testnet/services/[slug]/opengraph-image": ["./assets/fonts/**/*", "./public/service-icons/**/*"],
+    // Link previews: the fonts, and the service logos drawn on the board and service cards.
+    "/**/opengraph-image*": ["./assets/fonts/**/*", "./public/service-icons/**/*"],
+    "/opengraph-image*": ["./assets/fonts/**/*", "./public/service-icons/**/*"],
   },
   // Form-check screenshots are up to 4 MB (checked again in lib/form-check.ts);
   // the rest is room for the other fields and multipart overhead.

@@ -9,9 +9,8 @@ export const metadata: Metadata = {
   title,
   description,
   alternates: { canonical: "/privacy" },
-  // Pages that set openGraph replace the root's, so name the site card again.
-  openGraph: { title, description, images: ["/opengraph-image"] },
-  twitter: { card: "summary_large_image", title, description, images: ["/opengraph-image"] },
+  openGraph: { title, description },
+  twitter: { card: "summary_large_image", title, description },
 };
 
 export default function PrivacyPage() {

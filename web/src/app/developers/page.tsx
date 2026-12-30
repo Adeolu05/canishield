@@ -14,8 +14,8 @@ export const metadata: Metadata = {
   title,
   description,
   alternates: { canonical: "/developers" },
-  openGraph: { title, description, images: ["/opengraph-image"] },
-  twitter: { card: "summary_large_image", title, description, images: ["/opengraph-image"] },
+  openGraph: { title, description },
+  twitter: { card: "summary_large_image", title, description },
 };
 
 const LIST_URL = `${SITE_URL}/api/v1/services.json`;

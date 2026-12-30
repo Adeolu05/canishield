@@ -69,7 +69,7 @@ test("robots: preview crawlers keep every other rule", () => {
   for (const path of ["/test/deposit/abc", "/testnet/test/deposit/abc", "/report/form-check", "/report/outcome/thanks", "/api/evidence/x.png"]) {
     assert.equal(allowed(r, "Twitterbot/1.0", path), false, path);
   }
-  for (const path of ["/", "/services/zingo", "/status", "/api/results.json"]) assert.equal(allowed(r, "Twitterbot/1.0", path), true, path);
+  for (const path of ["/", "/services/zingo", "/status", "/api/results.json", "/test/deposit", "/test/deposit/opengraph-image"]) assert.equal(allowed(r, "Twitterbot/1.0", path), true, path);
   // Nothing a preview crawler is refused is open to everyone else, and no search engine is on the list.
   for (const p of DISALLOW) assert.ok(p === "/test/" || p === "/testnet/test/" || PREVIEW_DISALLOW.includes(p), p);
   for (const bot of PREVIEW_BOTS) assert.ok(!/google|bing|yandex|baidu|duckduck|gpt|claude|perplexity/i.test(bot), bot);

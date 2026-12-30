@@ -52,11 +52,14 @@ const RECEIPT_PATHS = ["/test/", "/testnet/test/"];
 /** What preview crawlers still may not read. Deposit checks publish no transaction, so they get no card. */
 export const PREVIEW_DISALLOW = [...DISALLOW.filter((p) => !RECEIPT_PATHS.includes(p)), ...RECEIPT_PATHS.map((p) => `${p}deposit/`)];
 
+/** The deposit form's own link-preview image sits under a blocked path; preview bots still need it. */
+export const PREVIEW_ALLOW = ["/", "/test/deposit/opengraph-image"];
+
 export function buildRobots(site: string): MetadataRoute.Robots {
   return {
     rules: [
       { userAgent: "*", allow: "/", disallow: DISALLOW },
-      { userAgent: PREVIEW_BOTS, allow: "/", disallow: PREVIEW_DISALLOW },
+      { userAgent: PREVIEW_BOTS, allow: PREVIEW_ALLOW, disallow: PREVIEW_DISALLOW },
     ],
     sitemap: `${site}/sitemap.xml`,
   };
