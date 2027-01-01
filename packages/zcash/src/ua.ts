@@ -1,4 +1,4 @@
-// Unified Address encode/decode (ZIP 316, revision 0), including F4Jumble.
+// Unified Address encode/decode (ZIP 316), including F4Jumble. The prefix is not checked here: callers decide which they accept.
 //
 // @ledgerhq/zcash-utils only derives the single-receiver Orchard UA. The
 // full-UA test needs Orchard + transparent receivers in one address, so we
@@ -42,7 +42,8 @@ const xorInto = (a: Uint8Array, b: Uint8Array) => {
 };
 
 function split(m: Uint8Array) {
-  if (m.length < 48 || m.length > 4194368) throw new Error(`F4Jumble: bad length ${m.length}`);
+  // ZIP 316: 38 bytes at least since Revision 2 (one 20-byte transparent receiver); Revision 0 said 48.
+  if (m.length < 38 || m.length > 4194368) throw new Error(`F4Jumble: bad length ${m.length}`);
   const lL = Math.min(L_H, Math.floor(m.length / 2));
   return { a: m.slice(0, lL), b: m.slice(lL) };
 }

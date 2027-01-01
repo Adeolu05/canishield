@@ -165,7 +165,7 @@ export async function GET(request: NextRequest) {
       onchain_checked_private:
         "Deposit checks: a tester paid a unique amount from a shielded wallet to their own deposit address at the service; our scanner matched the txid, amount and address on-chain, and a maintainer reviewed the credit screenshot. The txid is not published, so it can't be re-checked by others.",
       source_checked_private:
-        "Deposit checks to an address that keeps a shielded payment shielded (unified or Sapling): our scanner checked only that the money left a shielded pool; the amount and destination aren't visible on-chain and rest on the reviewed credit screenshot.",
+        "Deposit checks to a unified or Sapling address: our scanner checked only that the money left a shielded pool. It doesn't check the amount or destination, which usually aren't visible on-chain; those rest on the reviewed credit screenshot.",
       research:
         "Community research: a product-level claim read from the product's official page by a contributor. Never tested, never in cells or readiness. Carries researchClaim (not outcome or listedClaim) and officialUrl; see the research field.",
       exit_outcome: `Exit outcomes: what a service did with ZEC sent from the shielded pool (credited, held, documents asked, refused, refunded), reported by the person who sent it and reviewed by a maintainer. Amounts are ranges and dates are weeks (weekOf, a Monday). Each service carries counts and its latest result; a report's details are published only when the service has ${DETAIL_MIN} or more reports, or when the report links a public write-up. Never in cells or readiness.`,

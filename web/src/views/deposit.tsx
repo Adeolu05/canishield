@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight, BadgeCheck, Hourglass, Lock, ShieldAlert, TriangleAlert } from "lucide-react";
+import { canLandPublic, staysShielded } from "@zecproof/zcash/deposit";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { CopyButton } from "@/components/copy-button";
 import { Countdown, LiveDot } from "@/components/live";
@@ -154,7 +155,14 @@ export async function DepositStatusView({ network, id }: { network: NetworkId; i
                 <li>Send from your shielded balance, from the wallet you named ({check.wallet}).</li>
                 {check.addressType === "tex" && <li>This is a TEX address: your wallet sends in two steps. Give us the txid of the second step.</li>}
                 {(check.addressType === "unified" || check.addressType === "sapling") && (
-                  <li>A shielded deposit stays shielded, so we can only check where the money came from, not where it went. Your screenshot carries the rest.</li>
+                  <li>
+                    {staysShielded(check.uaReceivers ?? [])
+                      ? "A shielded deposit stays shielded, so we can"
+                      : canLandPublic(check.uaReceivers ?? [])
+                        ? "This address has no Orchard part, so your wallet may pay its transparent part, in public. For this kind of address we"
+                        : "Since NU8, only Sapling funds can pay this address. For this kind of address we"}{" "}
+                    only check where the money came from, not where it went. Your screenshot carries the rest.
+                  </li>
                 )}
                 <li>
                   You have <Countdown until={check.expiresAt.toISOString()} /> to send it and paste the txid.

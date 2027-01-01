@@ -31,6 +31,13 @@ export function zecHubListing(listings: ListingCell[]): ZecHubListing {
 /** The import writes this note. It is not our own check, so the status line replaces it. */
 export const isAutoListingNote = (notes: string | null | undefined) => !!notes && notes.startsWith("Listed on ");
 
+/** The note under a service's answer. Once we have a verified test or deposit check of our own, a sentence saying we haven't tested it is dropped. */
+export function serviceNote(notes: string | null | undefined, checked: boolean): string | null {
+  if (!notes || isAutoListingNote(notes)) return null;
+  if (!checked) return notes;
+  return notes.split(/(?<=\.)\s+/).filter((s) => !/not yet tested by CanIShield/i.test(s)).join(" ") || null;
+}
+
 /** One sentence for a service's research claims. Null when there are none. */
 export function describeResearch(claims: Pick<ResearchClaimRow, "claim" | "source" | "serviceId" | "readAt">[], reports: Report[]): string | null {
   const first = claims[0];

@@ -17,7 +17,7 @@ Today Can I Shield? answers one question per service: **will it pay my shielded 
 - Exchanges hand out three kinds of deposit address, and each behaves differently for a shielded user:
   - **Transparent (t1 / t3):** a shielded wallet can send to it (the payment leaves the shielded pool on-chain). Whether the exchange then credits it, holds it for review, or rejects it is unknown and undocumented.
   - **TEX (ZIP 320, `tex1…`):** a transparent-only address. A wallet may pay it only from transparent inputs, so shielded wallets that support TEX send in two steps: shielded to a one-time transparent address, then on to the exchange. Wallets without TEX support cannot pay it at all.
-  - **Unified (u1…):** rare for deposits. If offered, a shielded payment stays shielded.
+  - **Unified (u1…, and the newer zu1… and tu1…, ZIP 316):** rare for deposits. A shielded payment stays shielded when the address has an Orchard receiver. Without one it may not: since NU8 funds from outside Sapling cannot pay a Sapling receiver (ZIP 219), and ZIP 316 (amended 29 Dec 2026) then has the wallet pay the next receiver, which can be the transparent one.
 - Timing: users ask "how long will this take?" and nobody publishes measured numbers. NU7 cuts block time from 75 s to 25 s, so every exchange's confirmation rules and real waits change on activation day.
 
 ## 3. Rules that do not change
@@ -86,7 +86,7 @@ From the explorer (`/api/tx/{txid}` on ZecBlock, which returns `valueBalanceSapl
 
 > Sign checked on 28 Oct 2026 against a real mainnet transaction: `040d7fa5099dd63184d85f524d7413a2ff5e46b34af412f51d535e0627d7586d` (block 3,533,851) has no transparent inputs, one transparent output of 10,000,000 zat to a t1 address, a 15,000 zat fee, and `valueBalanceIronwoodZat` = +10,015,000. So a positive value balance means value leaving that shielded pool, exactly the protocol definition. Save this transaction's JSON as the "direct Ironwood" fixture.
 
-If the deposit address was a **unified address**, the payment stays shielded and its destination cannot be seen on-chain. The worker can still verify the tx exists and spends from a shielded pool, but not where it went: such a check is marked "destination not visible on-chain" and relies on the screenshot alone.
+If the deposit address was a **unified address**, the payment usually stays shielded and its destination cannot be seen on-chain (always so when it is paid through an Orchard receiver). The worker can still verify the tx exists and spends from a shielded pool, but not where it went: such a check is marked "destination not visible on-chain" and relies on the screenshot alone.
 
 If ZecBlock is unavailable, retry later. Blockchair is not used for deposit checks, because its value fields are wrong for v6 (Ironwood) transactions.
 
@@ -186,7 +186,7 @@ A new step in each cycle, after the existing ones:
 Pure functions, unit tested with saved explorer JSON:
 - `classifyDepositSource(tx, prevTxs)`, covering direct Ironwood, direct Orchard, via TEX, transparent source, and a UA destination.
 - `matchesDeposit(tx, checkAmountZat, addressHmac, hmac)`, covering an exact match, an amount off by 1 zat, the wrong address, and TEX matched to the same-hash t1.
-- `decodeDepositAddress(address, network)`, covering t1, t3, tex (bech32m, 20-byte hash), u1 with receivers, and testnet prefixes on mainnet (refused).
+- `decodeDepositAddress(address, network)`, covering t1, t3, tex (bech32m, 20-byte hash), u1, zu1 and tu1 with receivers and the ZIP 316 rules for them, and testnet prefixes on mainnet (refused).
 
 ## 10. Web
 
