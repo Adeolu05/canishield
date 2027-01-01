@@ -347,7 +347,7 @@ export function SaplingView({ phase }: { phase: PausePhase }) {
         </ul>
         <p className="text-xs text-subtle">
           Each row was read at its source on {SAPLING_CHECKED} unless it says otherwise, and cross-checked against the public wallet
-          migration census of 19 December, except Nozy, Vizor and Zodl&apos;s new tool, which it doesn&apos;t cover. Can I Shield is independent and not part of any wallet team.
+          migration census of 19 December, except Nozy, Vizor, Wizard and Zodl&apos;s new tool, which it doesn&apos;t cover. Can I Shield is independent and not part of any wallet team.
           If a source and this page disagree, the source wins.
         </p>
       </section>

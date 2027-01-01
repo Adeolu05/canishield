@@ -13,6 +13,7 @@
     "generate": "drizzle-kit generate",
     "migrate": "tsx --env-file-if-exists=../../.env src/migrate.ts",
     "migrate:hosted": "tsx src/migrate.ts",
+    "service:add": "tsx --env-file-if-exists=../../.env src/add-service.ts",
     "seed": "tsx --env-file-if-exists=../../.env src/seed.ts",
     "typecheck": "tsc --noEmit",
     "fetch:zechub": "tsx src/fetch-zechub.ts",
