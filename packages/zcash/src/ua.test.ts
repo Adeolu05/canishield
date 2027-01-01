@@ -11,7 +11,7 @@ import { NETWORKS, looksLikeNetworkAddress, type NetworkId } from "./networks";
 const mnemonic = generateMnemonic(wordlist, 256);
 
 test("F4Jumble inverts across the length boundaries", () => {
-  for (const len of [48, 64, 127, 128, 129, 200, 1000]) {
+  for (const len of [38, 48, 64, 127, 128, 129, 200, 1000]) {
     const m = Uint8Array.from({ length: len }, (_, k) => (k * 31 + 7) & 0xff);
     assert.deepEqual(f4jumbleInv(f4jumble(m)), m);
   }

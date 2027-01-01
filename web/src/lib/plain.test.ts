@@ -4,6 +4,7 @@ import {
   checkedLine,
   formCheckTie,
   isAutoListingNote,
+  serviceNote,
   pickLatest,
   plainStatus,
   whereLead,
@@ -53,6 +54,12 @@ test("a service we have checked does not keep the automatic not-yet-tested note"
   assert.equal(isAutoListingNote("Listed on ZecHub Wiki (read 2026-10-02). Not yet tested by CanIShield."), true);
   assert.equal(isAutoListingNote("Supports mainnet and testnet."), false);
   assert.equal(isAutoListingNote(null), false);
+  const near = "Cross-chain swaps. Added for the exit outcome record; not yet tested by CanIShield.";
+  assert.equal(serviceNote(near, false), near);
+  assert.equal(serviceNote(near, true), "Cross-chain swaps.");
+  assert.equal(serviceNote("Not yet tested by CanIShield.", true), null);
+  assert.equal(serviceNote("Supports mainnet and testnet.", true), "Supports mainnet and testnet.");
+  assert.equal(serviceNote("Listed on ZecHub Wiki.", false), null);
 });
 
 test("where to get shielded ZEC lists only verified payments and untested ZecHub claims", () => {

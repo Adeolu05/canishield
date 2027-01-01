@@ -16,7 +16,7 @@ import { NETWORKS, basePath, canCreateTests, formatAmount, outcomeReportsEnabled
 import { OUTCOME_SERVICE_KINDS } from "@/lib/outcome-store";
 import { isoDay, reviewedLabel, shortDate, verdictFor } from "@/lib/present";
 import { officialHost, officialReadAt, officialRule, type OfficialRule } from "@/lib/official";
-import { describeResearch, isAutoListingNote, latestDate, plainStatus, zecHubListing } from "@/lib/plain";
+import { describeResearch, latestDate, plainStatus, serviceNote, zecHubListing } from "@/lib/plain";
 import { moveWords } from "@/lib/wording";
 import { acceptedOutcomes, getServiceDetail, liveStatusFor } from "@/lib/queries";
 import { presentLive } from "@/lib/live";
@@ -384,7 +384,7 @@ export async function ServiceView({ network, slug }: { network: NetworkId; slug:
     official: rule && { rule, name: service.name },
     now,
   });
-  const listingNote = isAutoListingNote(service.notes) ? null : service.notes;
+  const listingNote = serviceNote(service.notes, tests.length > 0 || deposits.length > 0);
   const record = outcomesShown ? recordFor(outcomes) : null;
   const reportOpen = outcomesShown && outcomeReportsEnabled();
   // Our own evidence first on the card: the newest published deposit check, if any.
